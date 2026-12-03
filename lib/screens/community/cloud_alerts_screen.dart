@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/community_service.dart';
@@ -35,7 +36,7 @@ class _CloudAlertsScreenState extends State<CloudAlertsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Device alerts could not be enabled. Check notification permissions or use this inbox.',
+              'Check notification permissions and try again.',
             ),
           ),
         );
@@ -53,14 +54,23 @@ class _CloudAlertsScreenState extends State<CloudAlertsScreen> {
         Padding(
           padding: const EdgeInsets.all(16),
           child: CampusEntrance(
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _enabling ? null : _enable,
-                icon: const Icon(Icons.notifications_active_outlined),
-                label: Text(_enabling ? 'Enabling…' : 'Enable device alerts'),
-                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'On iOS 16.4 or later, open FindIt BSU in Safari and use Share → Add to Home Screen. Open it from your Home Screen to enable alerts.',
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: _enabling ? null : _enable,
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: Text(_enabling ? 'Enabling…' : 'Enable device alerts'),
+                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                ),
+              ],
             ),
           ),
         ),

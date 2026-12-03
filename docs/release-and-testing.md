@@ -55,9 +55,7 @@ open at least 14 days, at most once per report per week. Alerts use deterministi
 IDs to tolerate event retries. Match alerts exclude closed reports and reports
 owned by the same person. They are suggestions, never ownership decisions.
 
-Optional server notifications are stored privately under `users/{uid}/notifications`. The default app inbox derives live activity from participant-authorized claims and conversations, with private read states under `users/{uid}/activityReads`. Push messages deliberately contain
-only a generic update; private proof, message text and cash details are omitted
-from lock-screen notifications. At-least-once event delivery can still produce
+Optional server notifications are stored privately under `users/{uid}/notifications`. The default app inbox derives live activity from participant-authorized claims and conversations, with private read states under `users/{uid}/activityReads`. Lock-screen notifications identify the kind of alert and omit private proof, message text, report titles, and cash details. At-least-once event delivery can still produce
 an occasional repeated push. Functions clean up private subcollections and claim
 conversations when a public report is deleted.
 
@@ -90,12 +88,27 @@ iOS: configure Push Notifications and the appropriate signing entitlements in
 Xcode, upload the APNs authentication key securely in Firebase, and complete the
 Google sign-in URL scheme/client setup. This Linux cloud host cannot build an iOS app.
 
-Web: create the public Web Push certificate key in Firebase Cloud Messaging and
-build with `--dart-define=FCM_WEB_VAPID_KEY=YOUR_PUBLIC_VAPID_KEY`. Serve
-`firebase-messaging-sw.js` from the site's root over HTTPS (localhost is allowed
-for development). The worker uses the project's public Firebase app identifiers;
-it contains no administrative secret. If the Firebase project is changed,
+Web: create or copy the public certificate key under Firebase Console → Project
+settings → Cloud Messaging → Web Push certificates. To enable push for private
+messages and claim updates, deploy the four relevant Functions on the Blaze plan.
+Then build the web app with the public key.
+
+```powershell
+firebase deploy --only "functions:community:claimCreated,functions:community:claimUpdated,functions:community:messageAlert,functions:community:pushAlert" --project finditbsu
+flutter build web --release --dart-define=ENABLE_CLOUD_ALERTS=true --dart-define=FCM_WEB_VAPID_KEY=YOUR_PUBLIC_VAPID_KEY
+```
+
+Deploy the web build to Firebase Hosting and verify that the site serves
+`/firebase-messaging-sw.js` over HTTPS. Localhost works for development.
+The worker uses the project's public Firebase app identifiers. If the Firebase project is changed,
 regenerate the worker's public configuration as well as FlutterFire options.
+
+On iPhone with iOS 16.4 or later, open the deployed site in Safari and choose
+**Share → Add to Home Screen**. Launch FindIt BSU from its Home Screen icon, sign
+in, and go to **Your alerts → Device alerts & server inbox → Enable device alerts**.
+Allow notifications when prompted. To test delivery, leave the app in the
+background and send a private message or update a claim from a second authorized
+account. iPhone web push uses the Web Push setup above.
 
 Native release builds collect unhandled/fatal errors through Crashlytics. Debug
 and web builds do not enable crash collection. Enable Crashlytics in Firebase,

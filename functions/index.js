@@ -64,10 +64,23 @@ exports.messageAlert = onDocumentCreated({document:'conversations/{claimId}/mess
 });
 exports.pushAlert = onDocumentCreated({document:'users/{uid}/notifications/{id}',region,retry:true}, async event => {
   const data = event.data?.data(); if (!data) return;
+  // Keep report titles and private message text off the lock screen.
+  const body = new Map([
+    ['message', 'You have a new private message.'],
+    ['claim', 'A report has a new response.'],
+    ['claim_update', 'Your claim has a new status.'],
+    ['match', 'A new report may match your item.'],
+    ['saved_search', 'There is a new result for your saved search.'],
+    ['reminder', 'Review your open lost-and-found reports.'],
+  ]).get(data.type) ?? 'You have a campus lost-and-found update.';
   const devices = await db.collection('users').doc(event.params.uid).collection('devices').get();
   for (let offset=0;offset<devices.size;offset+=500) {
     const docs = devices.docs.slice(offset,offset+500);
-    const result = await getMessaging().sendEachForMulticast({tokens:docs.map(doc=>doc.data().token),notification:{title:'FindIt BSU',body:'You have a campus lost-and-found update.'},data:{itemId:String(data.itemId || ''),notificationId:event.params.id}});
+    const result = await getMessaging().sendEachForMulticast({
+      tokens: docs.map(doc => doc.data().token),
+      notification: {title: 'FindIt BSU', body},
+      data: {itemId: String(data.itemId || ''), notificationId: event.params.id},
+    });
     for (let i=0;i<docs.length;i++) {
       const error = result.responses[i].error;
       if (error && ['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(error.code)) await docs[i].ref.delete({lastUpdateTime: docs[i].updateTime}).catch(error => {
