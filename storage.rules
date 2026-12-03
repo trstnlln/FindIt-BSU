@@ -23,8 +23,8 @@ service firebase.storage {
                     request.resource.size < 5 * 1024 * 1024 &&
                     request.resource.contentType.matches('image/.*');
 
-      // Allow owner/authenticated to update or delete photos
-      allow update, delete: if isAuthenticated();
+      // Legacy paths carry no owner ID, so only trusted server code can mutate them.
+      allow update, delete: if false;
     }
 
     // User profile pictures (if applicable)

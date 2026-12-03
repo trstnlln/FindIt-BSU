@@ -182,3 +182,11 @@ analysis, passing app/rule/backend suites, and an end-to-end recovery-flow test.
 This does not establish live Google sign-in, FCM/APNs delivery, Cloudinary preset
 configuration, Crashlytics ingestion, production deployment, or real-device
 camera behavior; perform those project/device checks before distribution.
+
+### Claim approval rollout
+
+Deploy the updated Flutter client and Firestore rules in the same release window.
+The client writes `approvedClaimId` on the item in the approval transaction, and
+the new rules require it when an open item moves to claimed. Older clients
+must update before approving new claims under these rules. Existing approved
+claims can still progress to pickup and return without a data migration.

@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/item_provider.dart';
 import '../../utils/helpers.dart';
+import 'report_photo_field.dart';
 
 /// Screen where users fill out a form to report a lost or found item.
 ///
@@ -102,7 +103,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             : null;
         final date = DateTime.tryParse(draft['date'] as String? ?? '');
         if (date != null && !date.isAfter(DateTime.now())) _date = date;
-        _draftMessage = 'Your unfinished report was restored. Reattach photos and private verification details.';
+        _draftMessage =
+            'Your unfinished report was restored. Reattach photos and private verification details.';
       });
     } catch (_) {
       /* Draft storage is optional; submission remains available. */
@@ -195,7 +197,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FormatException ? e.message : 'Could not open a photo. Check camera or photo permissions and try again.',
+              e is FormatException
+                  ? e.message
+                  : 'Could not open a photo. Check camera or photo permissions and try again.',
             ),
           ),
         );
@@ -227,8 +231,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               ),
               Text(
                 'Upload Item Photo',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
@@ -314,7 +319,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
     if (!context.read<AuthProvider>().hasCampusAccess) {
       setState(
-        () => _errorMessage = 'Sign in with a verified university account or an approved staff account to post reports.',
+        () => _errorMessage =
+            'Sign in with a verified university account or an approved staff account to post reports.',
       );
       return;
     }
@@ -407,8 +413,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                 // ── Type Toggle (Lost / Found) ──────────────────────────
                 Text(
                   'Let’s bring it back.',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -460,7 +467,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
                 // ── Photo Upload Section ────────────────────────────────
                 _sectionHeading('03', 'Help it stand out'),
-                _buildPhotoUploadSection(colorScheme),
+                ReportPhotoField(
+                  previewBytes: _selectedImageBytes,
+                  onChoose: _showImageSourcePicker,
+                  onRemove: _removeImage,
+                ),
                 const SizedBox(height: 16),
                 if (_needsSecurity) _buildSecuritySection(colorScheme),
 
@@ -754,120 +765,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Text(dateText, style: TextStyle(color: colorScheme.onSurface)),
-      ),
-    );
-  }
-
-  /// Photo selection and preview container.
-  Widget _buildPhotoUploadSection(ColorScheme colorScheme) {
-    if (_selectedImageBytes != null) {
-      // Image is selected — show preview card with remove & replace actions
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Item Photo',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _showImageSourcePicker,
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text('Change'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Stack(
-            children: [
-              Container(
-                height: 180,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.memory(_selectedImageBytes!, fit: BoxFit.cover),
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: Colors.black54,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    tooltip: 'Remove photo',
-                    onPressed: _removeImage,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    }
-
-    // No photo selected — show tap-to-upload area
-    return InkWell(
-      onTap: _showImageSourcePicker,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 110),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: colorScheme.outlineVariant,
-            style: BorderStyle.solid,
-          ),
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.add_a_photo_outlined,
-                size: 32,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Add Photo (Optional)',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Photos help others identify your item faster',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

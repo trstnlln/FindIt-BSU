@@ -8,7 +8,7 @@ const db = uid => env.authenticatedContext(uid, { email: email(uid), email_verif
 const item = { ownerId: 'finder', type: 'found', status: 'open', title: 'Wallet', description: 'Brown wallet found in library', date:Date.now(), createdAt:Date.now() };
 const claim = { itemId: 'wallet', ownerId: 'finder', claimantId: 'student', claimantEmail: email('student'), status: 'pending', proof: 'Red lining',itemTitle:'Wallet',claimantName:'Student',message:'I lost this wallet.',verificationAnswers:[],createdAt:Date.now() };
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-finditbsu', firestore: { host: '127.0.0.1', port: 8085, rules: fs.readFileSync('../../firestore.rules', 'utf8') } });
+  env = await initializeTestEnvironment({ projectId: 'demo-finditbsu', firestore: { host: '127.0.0.1', port: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').at(-1) || 8085), rules: fs.readFileSync('../../firestore.rules', 'utf8') } });
 });
 after(async () => { if (env) await env.cleanup(); });
 beforeEach(async () => {
@@ -46,7 +46,7 @@ test('reporter can approve but cannot replace claimant identity or proof', async
   await assertFails(updateDoc(doc(finder, 'claims/claim'), { status: 'approved', updatedAt: Date.now() }));
   const batch = writeBatch(finder);
   batch.update(doc(finder, 'claims/claim'), { status: 'approved', updatedAt: Date.now() });
-  batch.update(doc(finder, 'items/wallet'), { status: 'claimed' });
+  batch.update(doc(finder, 'items/wallet'), { status: 'claimed', approvedClaimId: 'claim' });
   await assertSucceeds(batch.commit());
   await assertFails(updateDoc(doc(db('finder'), 'claims/claim'), { status: 'rejected' }));
 });
@@ -80,8 +80,13 @@ test('two claims cannot be approved for the same item', async () => {
     await setDoc(doc(ctx.firestore(), 'claims/second'), { ...claim, claimantId: 'other', claimantEmail: email('other') });
   });
   const finder = db('finder');
+  const invalid = writeBatch(finder);
+  invalid.update(doc(finder, 'items/wallet'), { status: 'claimed', approvedClaimId: 'claim' });
+  invalid.update(doc(finder, 'claims/claim'), { status: 'approved', updatedAt: 1 });
+  invalid.update(doc(finder, 'claims/second'), { status: 'approved', updatedAt: 1 });
+  await assertFails(invalid.commit());
   const batch = writeBatch(finder);
-  batch.update(doc(finder, 'items/wallet'), { status: 'claimed' });
+  batch.update(doc(finder, 'items/wallet'), { status: 'claimed', approvedClaimId: 'claim' });
   batch.update(doc(finder, 'claims/claim'), { status: 'approved', updatedAt: 1 });
   await assertSucceeds(batch.commit());
   await assertFails(updateDoc(doc(finder, 'claims/second'), { status: 'approved', updatedAt: 2 }));
@@ -98,7 +103,7 @@ test('claim journey advances through review, approval, pickup and return', async
   await assertSucceeds(updateDoc(doc(finder,'claims/claim'),{status:'reviewing',updatedAt:1}));
   await assertFails(updateDoc(doc(finder,'claims/claim'),{status:'ready',updatedAt:2}));
   const approve = writeBatch(finder);
-  approve.update(doc(finder,'items/wallet'),{status:'claimed'});
+  approve.update(doc(finder,'items/wallet'),{status:'claimed',approvedClaimId:'claim'});
   approve.update(doc(finder,'claims/claim'),{status:'approved',updatedAt:3});
   await assertSucceeds(approve.commit());
   await assertSucceeds(updateDoc(doc(finder,'claims/claim'),{status:'ready',updatedAt:4}));

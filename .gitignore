@@ -55,3 +55,6 @@ ui-debug.log
 
 # Local browser regression artifacts
 tooling/firebase/test-results/
+
+# Generated Android build reports
+/android/build/
