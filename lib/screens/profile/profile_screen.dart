@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/user_model.dart';
+import '../../providers/activity_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/campus_motion.dart';
 import '../../widgets/user_avatar.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/claim_service.dart';
-import '../../services/item_service.dart';
 import '../../services/community_service.dart';
 import '../community/alerts_screen.dart';
 import '../community/saved_searches_screen.dart';
@@ -17,8 +16,25 @@ import '../community/campus_offices_screen.dart';
 /// Campus Hub / User Profile screen displaying user account details,
 /// activity summary counters, BSU Alangilan lost & found guidelines,
 /// and logout.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String? _userId;
+  Future<bool>? _canModerate;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final userId = context.watch<AuthProvider>().currentUser?.id;
+    if (_userId == userId) return;
+    _userId = userId;
+    _canModerate = userId == null ? null : CommunityService().canModerate();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +108,8 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     FutureBuilder<bool>(
-                      future: CommunityService().canModerate(),
+                      key: ValueKey(_userId),
+                      future: _canModerate,
                       builder: (context, snapshot) => snapshot.data == true
                           ? ListTile(
                               leading: const Icon(Icons.shield_outlined),
@@ -112,7 +129,9 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             // ── Activity Summary Stats ────────────────────────────────
-            _buildStatsCard(user.id, colorScheme, theme),
+            Builder(
+              builder: (context) => _buildStatsCard(context, colorScheme),
+            ),
             const SizedBox(height: 16),
 
             // ── Campus Lost & Found Guidelines Card ───────────────────
@@ -238,68 +257,52 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsCard(
-    String userId,
-    ColorScheme colorScheme,
-    ThemeData theme,
-  ) {
-    final itemService = ItemService();
-    final claimService = ClaimService();
-
-    return StreamBuilder<List>(
-      stream: itemService.getItemsByUserStream(userId),
-      builder: (context, itemsSnapshot) {
-        final reports = itemsSnapshot.data ?? [];
-        final reportsCount = reports.length;
-        final resolvedCount = reports
-            .where((i) => i.status == 'returned')
-            .length;
-
-        return StreamBuilder<List>(
-          stream: claimService.getClaimsByClaimantStream(userId),
-          builder: (context, claimsSnapshot) {
-            final claimsCount = (claimsSnapshot.data ?? []).length;
-
-            return Card(
-              elevation: 0,
-              color: AppTheme.rose,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(
-                  children: [
-                    _buildStatItem(
-                      'Reports',
-                      reportsCount.toString(),
-                      Icons.assignment_outlined,
-                      colorScheme,
-                    ),
-                    _buildDivider(colorScheme),
-                    _buildStatItem(
-                      'Resolved',
-                      resolvedCount.toString(),
-                      Icons.check_circle_outline,
-                      colorScheme,
-                    ),
-                    _buildDivider(colorScheme),
-                    _buildStatItem(
-                      'Claims',
-                      claimsCount.toString(),
-                      Icons.verified_user_outlined,
-                      colorScheme,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+  Widget _buildStatsCard(BuildContext context, ColorScheme colorScheme) {
+    final stats = context.select(
+      (ActivityProvider activity) => (
+        reports: activity.reports.length,
+        resolved: activity.reports
+            .where((item) => item.status == 'returned')
+            .length,
+        claims: activity.submitted.length,
+      ),
+    );
+    return Card(
+      elevation: 0,
+      color: AppTheme.rose,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            _buildStatItem(
+              'Reports',
+              '${stats.reports}',
+              Icons.assignment_outlined,
+              colorScheme,
+            ),
+            _buildDivider(colorScheme),
+            _buildStatItem(
+              'Resolved',
+              '${stats.resolved}',
+              Icons.check_circle_outline,
+              colorScheme,
+            ),
+            _buildDivider(colorScheme),
+            _buildStatItem(
+              'Claims',
+              '${stats.claims}',
+              Icons.verified_user_outlined,
+              colorScheme,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

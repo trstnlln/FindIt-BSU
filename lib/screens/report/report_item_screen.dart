@@ -15,6 +15,7 @@ import '../../widgets/campus_motion.dart';
 import 'report_item_fields.dart';
 import 'report_photo_field.dart';
 import 'report_photo_source.dart';
+import 'report_type_picker.dart';
 import 'report_verification_fields.dart';
 
 /// Screen where users fill out a form to report a lost or found item.
@@ -48,7 +49,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       _type == 'found' &&
       (_category == 'Money' || _category == 'Bags / Wallets');
 
-  String _type = 'lost'; // 'lost' or 'found'
+  String? _type;
+  bool _choosingType = true;
   String? _category; // selected category
   String? _campusLocation; // selected campus location
   String? _custodyLocation; // where surrendered (e.g. Guard Post)
@@ -60,20 +62,25 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   Timer? _draftTimer;
   final _drafts = ReportDraftStore();
   String? _draftOwner;
-  bool _draftRestored = false;
+  bool _checkedDraft = false;
+  bool _loadingDraft = false;
+  bool _draftChanged = false;
+  Map<String, dynamic>? _savedDraft;
+
+  String? get _savedDraftType => _savedDraft == null
+      ? null
+      : (_savedDraft!['type'] == 'found' ? 'found' : 'lost');
+
   bool _submitted = false;
   String? _draftMessage;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_draftRestored) return;
-    _draftRestored = true;
-    // The form can also be embedded in isolated widget tests without auth.
-    try {
-      _draftOwner = context.read<AuthProvider>().currentUser?.id;
-    } catch (_) {
-      return;
-    }
+    if (_checkedDraft) return;
+    _checkedDraft = true;
+    final uid = context.read<AuthProvider?>()?.currentUser?.id;
+    if (uid == null) return;
+    _draftOwner = uid;
     for (final controller in [
       _titleController,
       _descriptionController,
@@ -81,47 +88,79 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     ]) {
       controller.addListener(_scheduleDraft);
     }
-    _restoreDraft();
+    _loadingDraft = true;
+    _loadDraft(uid);
   }
 
-  Future<void> _restoreDraft() async {
-    final uid = _draftOwner;
-    if (uid == null) return;
+  Future<void> _loadDraft(String uid) async {
+    Map<String, dynamic>? draft;
     try {
-      final draft = await _drafts.load(uid);
-      if (!mounted || draft == null || _titleController.text.isNotEmpty) return;
-      setState(() {
-        _type = draft['type'] == 'found' ? 'found' : 'lost';
-        _titleController.text = draft['title'] as String? ?? '';
-        _descriptionController.text = draft['description'] as String? ?? '';
-        _specificLocationController.text =
-            draft['specificLocation'] as String? ?? '';
-        _category = itemCategories.contains(draft['category'])
-            ? draft['category'] as String
-            : null;
-        _campusLocation = campusLocations.contains(draft['location'])
-            ? draft['location'] as String
-            : null;
-        _custodyLocation = custodyLocations.contains(draft['custodyLocation'])
-            ? draft['custodyLocation'] as String
-            : null;
-        final date = DateTime.tryParse(draft['date'] as String? ?? '');
-        if (date != null && !date.isAfter(DateTime.now())) _date = date;
-        _draftMessage =
-            'Your unfinished report was restored. Reattach photos and private verification details.';
-      });
+      draft = await _drafts.load(uid);
     } catch (_) {
-      /* Draft storage is optional; submission remains available. */
+      // Draft storage is optional.
+    }
+    if (!mounted) return;
+    setState(() {
+      _savedDraft = draft;
+      _loadingDraft = false;
+    });
+  }
+
+  void _selectType(String type) {
+    final previousType = _type;
+    setState(() {
+      if (previousType == null && _savedDraftType == type) {
+        _restoreDraftFields(_savedDraft!);
+      }
+      _type = type;
+      _choosingType = false;
+      if (previousType != type) _errorMessage = null;
+      if (type == 'lost') {
+        _custodyLocation = null;
+        _verificationQuestionController.clear();
+      }
+    });
+    if (previousType != null &&
+        previousType != type &&
+        (_draftChanged || _draftMessage != null)) {
+      _scheduleDraft();
     }
   }
 
+  void _restoreDraftFields(Map<String, dynamic> draft) {
+    if (draft['title'] case final String title) {
+      _titleController.text = title;
+    }
+    if (draft['description'] case final String description) {
+      _descriptionController.text = description;
+    }
+    if (draft['specificLocation'] case final String location) {
+      _specificLocationController.text = location;
+    }
+    _category = itemCategories.contains(draft['category'])
+        ? draft['category'] as String
+        : null;
+    _campusLocation = campusLocations.contains(draft['location'])
+        ? draft['location'] as String
+        : null;
+    _custodyLocation = custodyLocations.contains(draft['custodyLocation'])
+        ? draft['custodyLocation'] as String
+        : null;
+    final date = DateTime.tryParse(draft['date']?.toString() ?? '');
+    if (date != null && !date.isAfter(DateTime.now())) _date = date;
+    _draftMessage =
+        'Your unfinished report was restored. Reattach photos and private verification details.';
+  }
+
   void _scheduleDraft() {
+    if (_type == null || _draftOwner == null) return;
+    _draftChanged = true;
     _draftTimer?.cancel();
     _draftTimer = Timer(const Duration(milliseconds: 500), _saveDraft);
   }
 
   Future<void> _saveDraft() async {
-    if (_draftOwner == null || _submitted) return;
+    if (!_draftChanged || _draftOwner == null || _submitted) return;
     try {
       await _drafts.save(_draftOwner!, {
         'type': _type,
@@ -170,6 +209,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
     if (picked != null && mounted) {
       setState(() => _date = picked);
+      _scheduleDraft();
     }
   }
 
@@ -211,7 +251,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   }
 
   Future<void> _submit() async {
-    if (context.read<ItemProvider>().isLoading) return;
+    final type = _type;
+    if (type == null || context.read<ItemProvider>().isLoading) return;
     // Hide keyboard
     FocusScope.of(context).unfocus();
 
@@ -241,7 +282,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
     final error = await itemProvider.reportItem(
       ownerId: authProvider.currentUser!.id,
-      type: _type,
+      type: type,
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       category: _category!,
@@ -312,13 +353,22 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     final reportState = context.watch<ItemProvider>();
     final isLoading = reportState.isLoading;
 
+    if (_choosingType) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF6F4F0),
+        appBar: _buildAppBar(),
+        body: _loadingDraft
+            ? const Center(child: CircularProgressIndicator())
+            : ReportTypePicker(
+                draftType: _type == null ? _savedDraftType : null,
+                onSelect: _selectType,
+              ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF6F4F0),
-      appBar: AppBar(
-        title: const Text('Report an Item'),
-        toolbarHeight: 64,
-        backgroundColor: const Color(0xFFF6F4F0),
-      ),
+      appBar: _buildAppBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: AbsorbPointer(
@@ -329,7 +379,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // ── Type Toggle (Lost / Found) ──────────────────────────
                 Text(
                   'Let’s bring it back.',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -347,7 +396,23 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(_draftMessage!),
                   ),
-                _buildTypeToggle(),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      _type == 'lost'
+                          ? 'Lost item report'
+                          : 'Found item report',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => _choosingType = true),
+                      child: const Text('Change report type'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 20),
 
                 ReportItemFields(
@@ -426,44 +491,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
-  /// Segmented button to toggle between "Lost" and "Found".
-  Widget _buildTypeToggle() {
-    return SegmentedButton<String>(
-      direction:
-          MediaQuery.sizeOf(context).width < 360 ||
-              MediaQuery.textScalerOf(context).scale(14) > 18
-          ? Axis.vertical
-          : Axis.horizontal,
-      segments: const [
-        ButtonSegment(
-          value: 'lost',
-          label: Text('I lost an item'),
-          icon: Icon(Icons.search_rounded),
-        ),
-        ButtonSegment(
-          value: 'found',
-          label: Text('I found an item'),
-          icon: Icon(Icons.inventory_2_outlined),
-        ),
-      ],
-      selected: {_type},
-      onSelectionChanged: (selection) {
-        setState(() {
-          _type = selection.first;
-          if (_type == 'lost') {
-            _custodyLocation = null;
-            _verificationQuestionController.clear();
-          }
-        });
-      },
-      showSelectedIcon: false,
-      style: ButtonStyle(
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-    );
-  }
+  AppBar _buildAppBar() => AppBar(
+    title: const Text('Report an Item'),
+    toolbarHeight: 64,
+    backgroundColor: const Color(0xFFF6F4F0),
+  );
 
   Widget _buildSubmitButton(bool isLoading) {
     return FilledButton(

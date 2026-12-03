@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,8 +26,12 @@ class MyActivityScreen extends StatefulWidget {
 
 class _MyActivityScreenState extends State<MyActivityScreen> {
   bool _attentionOnly = false;
-  int _reportRank(ItemModel item, ActivityProvider activity) {
-    if (activity.hasUnreadMessage(item.id)) return 0;
+  int _reportRank(
+    ItemModel item,
+    ActivityProvider activity,
+    Set<String> unreadItemIds,
+  ) {
+    if (unreadItemIds.contains(item.id)) return 0;
     if (item.archived) return 4;
     final claims = activity.incoming.where((claim) => claim.itemId == item.id);
     if (claims.any(
@@ -59,17 +65,20 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     );
   }
 
-  Future<void> _view(ActivityProvider activity, String id) async {
+  Future<void> _view(
+    ActivityProvider activity,
+    String id, {
+    ItemModel? knownItem,
+  }) async {
     try {
-      final item = await ItemService().getItem(id);
+      final item = knownItem ?? await ItemService().getItem(id);
       if (!mounted) return;
       if (item == null) throw StateError('Missing report');
-      await _seen(activity, id);
-      if (!mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute<void>(builder: (_) => ItemDetailsScreen(item: item)),
       );
+      unawaited(_seen(activity, id));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -84,20 +93,25 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final activity = context.watch<ActivityProvider>();
+    final unreadItemIds = {
+      for (final entry in activity.entries)
+        if (entry.message && activity.isUnread(entry)) entry.itemId,
+    };
+    final reportRanks = {
+      for (final item in activity.reports)
+        item.id: _reportRank(item, activity, unreadItemIds),
+    };
     final reports = [...activity.reports]
       ..sort((a, b) {
-        final rank = _reportRank(
-          a,
-          activity,
-        ).compareTo(_reportRank(b, activity));
+        final rank = reportRanks[a.id]!.compareTo(reportRanks[b.id]!);
         return rank != 0 ? rank : b.createdAt.compareTo(a.createdAt);
       });
     final claims = [...activity.submitted]
       ..sort((a, b) {
-        final ar = activity.hasUnreadMessage(a.itemId)
+        final ar = unreadItemIds.contains(a.itemId)
             ? -1
             : claimAttentionRank(a);
-        final br = activity.hasUnreadMessage(b.itemId)
+        final br = unreadItemIds.contains(b.itemId)
             ? -1
             : claimAttentionRank(b);
         return ar != br
@@ -107,13 +121,13 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               );
       });
     final visibleReports = reports
-        .where((item) => !_attentionOnly || _reportRank(item, activity) < 2)
+        .where((item) => !_attentionOnly || reportRanks[item.id]! < 2)
         .toList();
     final visibleClaims = claims
         .where(
           (claim) =>
               !_attentionOnly ||
-              activity.hasUnreadMessage(claim.itemId) ||
+              unreadItemIds.contains(claim.itemId) ||
               ['approved', 'ready'].contains(claim.status),
         )
         .toList();
@@ -289,15 +303,14 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   ),
                 if (!item.archived && (review > 0 || pickup))
                   FilledButton.icon(
-                    onPressed: () async {
-                      await _seen(activity, item.id);
-                      if (!mounted) return;
+                    onPressed: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => ItemClaimsScreen(item: item),
                         ),
                       );
+                      unawaited(_seen(activity, item.id));
                     },
                     icon: const Icon(Icons.assignment_outlined),
                     label: Text(
@@ -305,7 +318,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                     ),
                   ),
                 OutlinedButton(
-                  onPressed: () => _view(activity, item.id),
+                  onPressed: () => _view(activity, item.id, knownItem: item),
                   child: Text(item.archived ? 'View history' : 'View report'),
                 ),
               ],

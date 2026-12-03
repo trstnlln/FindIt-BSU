@@ -56,6 +56,10 @@ async function typeInto(p,locator,text){await locator.click();await p.waitForTim
  await typeInto(page,page.getByRole('textbox',{name:'Search campus reports',exact:true}),'no-such-item');
  await page.keyboard.press('Tab');
  await page.getByText('No matches just yet',{exact:true}).waitFor();
+ await page.getByRole('tab',{name:'My Activity',exact:true}).click();
+ await page.getByRole('tab',{name:'My Reports',exact:false}).waitFor();
+ await page.getByRole('tab',{name:'Explore',exact:true}).click();
+ await page.getByText('No matches just yet',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Clear all',exact:true}).click();
  await page.getByText('1 found report',{exact:true}).waitFor();
  await page.getByText('Black Casio calculator',{exact:false}).click();
@@ -139,7 +143,7 @@ async function typeInto(p,locator,text){await locator.click();await p.waitForTim
   await typeInto(staff,staff.getByRole('textbox',{name:'Email address',exact:true}),email);
   await typeInto(staff,staff.getByLabel('Password',{exact:true}),password);
   await staff.getByRole('button',{name:'Log In',exact:true}).click();
-  if(approved){await staff.getByText('Spartans look out for Spartans.',{exact:true}).waitFor();await staff.getByRole('button',{name:'Report item',exact:true}).click();await staff.getByText('Let’s bring it back.',{exact:true}).waitFor();}
+  if(approved){await staff.getByText('Spartans look out for Spartans.',{exact:true}).waitFor();await staff.getByRole('button',{name:'Report item',exact:true}).click();await staff.getByText('What happened?',{exact:true}).waitFor();await staff.getByRole('button',{name:/I lost an item/}).or(staff.getByText('I lost an item',{exact:false})).first().click();await staff.getByText('Let’s bring it back.',{exact:true}).waitFor();}
   else {await staff.locator('flt-semantics-host').getByText('Use a university account or ask an administrator to approve your staff email.',{exact:true}).waitFor();assert.equal(await staff.getByText('Spartans look out for Spartans.',{exact:true}).count(),0);}
   await staff.close();
  }

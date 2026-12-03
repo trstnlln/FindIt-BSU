@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:finditbsu_app/models/item_model.dart';
 import 'package:finditbsu_app/models/user_model.dart';
 import 'package:finditbsu_app/providers/auth_provider.dart';
@@ -11,6 +12,7 @@ import 'package:finditbsu_app/providers/item_provider.dart';
 import 'package:finditbsu_app/screens/report/report_item_screen.dart';
 import 'package:finditbsu_app/screens/auth/login_screen.dart';
 import 'package:finditbsu_app/services/auth_service.dart';
+import 'package:finditbsu_app/services/report_draft_store.dart';
 import 'package:finditbsu_app/theme/app_theme.dart';
 import 'package:finditbsu_app/widgets/brand_logo.dart';
 import 'package:finditbsu_app/widgets/item_card.dart';
@@ -264,8 +266,11 @@ void main() {
           ),
         ),
       );
+      expect(find.text('I lost an item'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
       await tester.tap(find.text('I found an item'));
       await tester.pumpAndSettle();
+      expect(find.text('Date found'), findsOneWidget);
       final category = find.byType(DropdownButtonFormField<String>).first;
       await tester.ensureVisible(category);
       await tester.tap(category);
@@ -278,6 +283,74 @@ void main() {
       expect(find.text('Correct answer 1'), findsOneWidget);
     },
   );
+
+  testWidgets('report type choice restores only the matching draft', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final drafts = ReportDraftStore();
+    await drafts.save('u1', {
+      'type': 'found',
+      'title': 'Saved notebook',
+      'category': 'Other',
+    });
+
+    final service = TestAuthService();
+    final auth = AuthProvider(authService: service);
+    final items = ItemProvider();
+    addTearDown(auth.dispose);
+    addTearDown(items.dispose);
+    addTearDown(service.changes.close);
+    final signIn = auth.login(
+      email: 'student@g.batstate-u.edu.ph',
+      password: 'password',
+    );
+    service.result.complete(
+      UserModel(
+        id: 'u1',
+        name: 'Student',
+        email: 'student@g.batstate-u.edu.ph',
+        role: 'student',
+        createdAt: DateTime(2026),
+      ),
+    );
+    expect(await signIn, isNull);
+
+    Widget report() => MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider.value(value: items),
+      ],
+      child: MaterialApp(theme: AppTheme.light, home: const ReportItemScreen()),
+    );
+
+    await tester.pumpWidget(report());
+    await tester.pumpAndSettle();
+    expect(find.text('Resume your saved found report.'), findsOneWidget);
+    await tester.tap(find.text('I lost an item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Date lost'), findsOneWidget);
+    expect(find.text('Saved notebook'), findsNothing);
+    expect(find.text('Submit Lost Report'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect((await drafts.load('u1'))?['title'], 'Saved notebook');
+
+    await tester.pumpWidget(report());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I found an item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved notebook'), findsOneWidget);
+    expect(find.text('Submit Found Report'), findsOneWidget);
+    await tester.tap(find.text('Change report type'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('I lost an item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved notebook'), findsOneWidget);
+    expect(find.text('Submit Lost Report'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('long item details fit a narrow screen with large text', (
     tester,

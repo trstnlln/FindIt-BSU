@@ -19,6 +19,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _tabs = [ExploreFeed(), MyActivityScreen(), ProfileScreen()];
+  final _visitedTabs = {0};
   int _currentIndex = 0;
 
   @override
@@ -33,9 +35,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: const [ExploreFeed(), MyActivityScreen(), ProfileScreen()],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (var index = 0; index < _tabs.length; index++)
+            if (_visitedTabs.contains(index))
+              Visibility(
+                key: ValueKey(index),
+                visible: index == _currentIndex,
+                maintainState: true,
+                child: _tabs[index],
+              ),
+        ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
@@ -49,7 +60,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? Duration.zero
                   : campusMotionDuration,
               onDestinationSelected: (index) {
-                setState(() => _currentIndex = index);
+                if (index == _currentIndex) return;
+                setState(() {
+                  _visitedTabs.add(index);
+                  _currentIndex = index;
+                });
               },
               destinations: const [
                 NavigationDestination(

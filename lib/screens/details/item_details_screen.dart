@@ -33,8 +33,20 @@ class ItemDetailsScreen extends StatefulWidget {
 }
 
 class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
+  final _itemService = ItemService();
+  late Stream<ItemModel?> _itemStream = _itemService.getItemStream(
+    widget.item.id,
+  );
   String? _moderatorUid;
   Future<bool>? _moderatorAccess;
+
+  @override
+  void didUpdateWidget(covariant ItemDetailsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.item.id != oldWidget.item.id) {
+      _itemStream = _itemService.getItemStream(widget.item.id);
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -132,13 +144,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     final item = widget.item;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final itemService = ItemService();
+    final itemService = _itemService;
     final claimService = ClaimService();
     final currentUser = context.watch<AuthProvider>().currentUser;
 
     // Listen to real-time updates for this specific item if it changes in Firestore
     return StreamBuilder<ItemModel?>(
-      stream: itemService.getItemStream(item.id),
+      key: ValueKey(item.id),
+      stream: _itemStream,
       initialData: item,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.active &&
