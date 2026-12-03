@@ -42,48 +42,50 @@ class TestAuthService extends AuthService {
 }
 
 void main() {
-  testWidgets(
-    'Explore defaults to open and offers claimed and returned reports',
-    (tester) async {
-      final items = Stream.value([
-        for (final status in ['open', 'claimed', 'returned'])
-          ItemModel.fromMap({
-            'title': '$status wallet',
-            'status': status,
-          }, status),
+  testWidgets('Explore defaults to open and can show all unarchived reports', (
+    tester,
+  ) async {
+    final items = Stream.value([
+      for (final status in ['open', 'claimed', 'returned'])
         ItemModel.fromMap({
-          'title': 'archived wallet',
-          'archived': true,
-        }, 'archived'),
-      ]).asBroadcastStream();
-      for (final status in [null, 'claimed', 'returned']) {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: CampusReportFeed(
-                itemsStream: items,
-                type: 'lost',
-                searchQuery: '',
-                selectedCategory: null,
-                selectedLocation: null,
-                selectedStatus: status,
-                selectedDate: null,
-                onResetFilters: () {},
-                onRetry: () {},
-              ),
+          'title': '$status wallet',
+          'status': status,
+        }, status),
+      ItemModel.fromMap({
+        'title': 'archived wallet',
+        'archived': true,
+      }, 'archived'),
+    ]).asBroadcastStream();
+    for (final status in [null, 'claimed', 'returned', 'all']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CampusReportFeed(
+              itemsStream: items,
+              type: 'lost',
+              searchQuery: '',
+              selectedCategory: null,
+              selectedLocation: null,
+              selectedStatus: status,
+              selectedDate: null,
+              onResetFilters: () {},
+              onRetry: () {},
             ),
           ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final entry in ['open', 'claimed', 'returned', 'archived']) {
+        final visible =
+            entry != 'archived' &&
+            (status == 'all' || entry == (status ?? 'open'));
+        expect(
+          find.text('$entry wallet'),
+          visible ? findsOneWidget : findsNothing,
         );
-        await tester.pumpAndSettle();
-        for (final entry in ['open', 'claimed', 'returned', 'archived']) {
-          expect(
-            find.text('$entry wallet'),
-            entry == (status ?? 'open') ? findsOneWidget : findsNothing,
-          );
-        }
       }
-    },
-  );
+    }
+  });
 
   test('campus email validation rejects malformed and spoofed identities', () {
     for (final value in [

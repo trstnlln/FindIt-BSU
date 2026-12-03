@@ -66,7 +66,9 @@ class CampusReportFeed extends StatelessWidget {
 
         final allItems = (snapshot.data ?? [])
             .where(
-              (item) => !item.archived && item.status.toLowerCase() == status,
+              (item) =>
+                  !item.archived &&
+                  (status == 'all' || item.status.toLowerCase() == status),
             )
             .toList();
 
@@ -77,9 +79,12 @@ class CampusReportFeed extends StatelessWidget {
             icon: isLost
                 ? Icons.search_off_rounded
                 : Icons.check_circle_outline_rounded,
-            title: 'No $status ${isLost ? 'lost' : 'found'} reports',
-            subtitle:
-                'Use the status filter to view reports in another status.',
+            title: status == 'all'
+                ? 'No ${isLost ? 'lost' : 'found'} reports'
+                : 'No $status ${isLost ? 'lost' : 'found'} reports',
+            subtitle: status == 'all'
+                ? 'New reports will appear here.'
+                : 'Use the status filter to view reports in another status.',
           );
         }
 

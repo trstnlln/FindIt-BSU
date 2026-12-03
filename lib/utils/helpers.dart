@@ -160,6 +160,7 @@ const List<String> custodyLocations = [
 /// Status filter options.
 const List<Map<String, String>> itemStatuses = [
   {'value': 'open', 'label': 'Open Only'},
+  {'value': 'all', 'label': 'All statuses'},
   {'value': 'claimed', 'label': 'Claimed'},
   {'value': 'returned', 'label': 'Returned'},
 ];

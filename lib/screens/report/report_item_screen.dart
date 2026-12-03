@@ -1,7 +1,4 @@
 import 'dart:typed_data';
-import 'dart:async';
-
-import '../../services/report_draft_store.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,6 +9,7 @@ import '../../providers/item_provider.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/form_error_banner.dart';
 import '../../widgets/campus_motion.dart';
+import 'report_draft_session.dart';
 import 'report_item_fields.dart';
 import 'report_photo_field.dart';
 import 'report_photo_source.dart';
@@ -59,20 +57,15 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   Uint8List? _selectedImageBytes; // bytes for preview across all platforms
   String? _errorMessage;
 
-  Timer? _draftTimer;
-  AppLifecycleListener? _draftLifecycle;
-  final _drafts = ReportDraftStore();
-  String? _draftOwner;
+  ReportDraftSession? _draft;
   bool _checkedDraft = false;
   bool _loadingDraft = false;
-  bool _draftChanged = false;
   Map<String, dynamic>? _savedDraft;
 
   String? get _savedDraftType => _savedDraft == null
       ? null
       : (_savedDraft!['type'] == 'found' ? 'found' : 'lost');
 
-  bool _submitted = false;
   String? _draftMessage;
   @override
   void didChangeDependencies() {
@@ -81,8 +74,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     _checkedDraft = true;
     final uid = context.read<AuthProvider?>()?.currentUser?.id;
     if (uid == null) return;
-    _draftOwner = uid;
-    _draftLifecycle = AppLifecycleListener(onHide: _saveDraft);
+    final draft = _draft = ReportDraftSession(uid, _draftSnapshot);
     for (final controller in [
       _titleController,
       _descriptionController,
@@ -91,16 +83,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       controller.addListener(_scheduleDraft);
     }
     _loadingDraft = true;
-    _loadDraft(uid);
+    _loadDraft(draft);
   }
 
-  Future<void> _loadDraft(String uid) async {
-    Map<String, dynamic>? draft;
-    try {
-      draft = await _drafts.load(uid);
-    } catch (_) {
-      // Draft storage is optional.
-    }
+  Future<void> _loadDraft(ReportDraftSession session) async {
+    final draft = await session.load();
     if (!mounted) return;
     setState(() {
       _savedDraft = draft;
@@ -124,7 +111,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     });
     if (previousType != null &&
         previousType != type &&
-        (_draftChanged || _draftMessage != null)) {
+        (_draft?.hasEdits == true || _draftMessage != null)) {
       _scheduleDraft();
     }
   }
@@ -154,35 +141,23 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   }
 
   void _scheduleDraft() {
-    if (_type == null || _draftOwner == null) return;
-    _draftChanged = true;
-    _draftTimer?.cancel();
-    _draftTimer = Timer(const Duration(milliseconds: 500), _saveDraft);
+    if (_type != null) _draft?.scheduleSave();
   }
 
-  Future<void> _saveDraft() async {
-    if (!_draftChanged || _draftOwner == null || _submitted) return;
-    try {
-      await _drafts.save(_draftOwner!, {
-        'type': _type,
-        'title': _titleController.text,
-        'description': _descriptionController.text,
-        'category': _category,
-        'location': _campusLocation,
-        'specificLocation': _specificLocationController.text,
-        'custodyLocation': _custodyLocation,
-        'date': _date.toIso8601String(),
-      });
-    } catch (_) {
-      /* Keep the in-memory form on storage failure. */
-    }
-  }
+  Map<String, dynamic> _draftSnapshot() => {
+    'type': _type,
+    'title': _titleController.text,
+    'description': _descriptionController.text,
+    'category': _category,
+    'location': _campusLocation,
+    'specificLocation': _specificLocationController.text,
+    'custodyLocation': _custodyLocation,
+    'date': _date.toIso8601String(),
+  };
 
   @override
   void dispose() {
-    _draftLifecycle?.dispose();
-    _draftTimer?.cancel();
-    _saveDraft();
+    _draft?.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
     _amountController.dispose();
@@ -318,13 +293,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     if (error != null) {
       setState(() => _errorMessage = error);
     } else {
-      _submitted = true;
-      _draftTimer?.cancel();
-      if (_draftOwner != null) {
-        try {
-          await _drafts.clear(_draftOwner!);
-        } catch (_) {}
-      }
+      await _draft?.clearAfterSubmission();
       if (!mounted) return;
       // Show success and pop back
       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../services/community_service.dart';
@@ -116,47 +118,60 @@ class ExploreSearchHeader extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                _ExploreFilterChip(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 6.0;
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final width = math.max(
+                (constraints.maxWidth - gap * 3) / 4,
+                64 * textScale,
+              );
+              final filters = [
+                _ExploreFilterTile(
                   icon: Icons.location_on_outlined,
-                  label: selectedLocation == null
-                      ? 'Location'
-                      : 'Loc: $selectedLocation',
+                  label: 'Location',
+                  value: selectedLocation,
                   onOpen: onPickLocation,
                   onClear: selectedLocation == null ? null : onClearLocation,
                 ),
-                _ExploreFilterChip(
+                _ExploreFilterTile(
                   icon: Icons.category_outlined,
-                  label: selectedCategory == null
-                      ? 'Category'
-                      : 'Cat: $selectedCategory',
+                  label: 'Category',
+                  value: selectedCategory,
                   onOpen: onPickCategory,
                   onClear: selectedCategory == null
                       ? null
                       : () => onCategoryChanged(null),
                 ),
-                _ExploreFilterChip(
+                _ExploreFilterTile(
                   icon: Icons.flag_outlined,
-                  label: statusLabel == null
-                      ? 'Status: Open'
-                      : 'Status: $statusLabel',
+                  label: 'Status',
+                  value: statusLabel ?? 'Open',
                   onOpen: onPickStatus,
                   onClear: selectedStatus == null ? null : onClearStatus,
                 ),
-                _ExploreFilterChip(
+                _ExploreFilterTile(
                   icon: Icons.calendar_today_outlined,
-                  iconSize: 14,
-                  label: dateLabel == null ? 'Date' : 'Date: $dateLabel',
+                  label: 'Date',
+                  value: dateLabel,
                   onOpen: onPickDate,
                   onClear: selectedDate == null ? null : onClearDate,
                 ),
-              ],
-            ),
+              ];
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: IntrinsicHeight(
+                  child: Row(
+                    spacing: gap,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final tile in filters)
+                        SizedBox(width: width, child: tile),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -199,48 +214,85 @@ class ExploreSearchHeader extends StatelessWidget {
   }
 }
 
-class _ExploreFilterChip extends StatelessWidget {
-  const _ExploreFilterChip({
+class _ExploreFilterTile extends StatelessWidget {
+  const _ExploreFilterTile({
     required this.icon,
     required this.label,
+    required this.value,
     required this.onOpen,
     required this.onClear,
-    this.iconSize = 15,
   });
 
   final IconData icon;
   final String label;
+  final String? value;
   final VoidCallback onOpen;
   final VoidCallback? onClear;
-  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final red = theme.colorScheme.primary;
     final selected = onClear != null;
-    return FilterChip(
-      avatar: Icon(icon, size: iconSize, color: colors.primary),
-      label: Text(
-        label,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: colors.primary,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-        ),
+    return Material(
+      color: selected ? AppTheme.rose : theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: red.withValues(alpha: selected ? .36 : .18)),
       ),
-      selected: selected,
-      onSelected: (_) => onOpen(),
-      showCheckmark: false,
-      deleteIcon: selected
-          ? Icon(Icons.close_rounded, size: 16, color: colors.primary)
-          : null,
-      onDeleted: onClear,
-      shape: const StadiumBorder(),
-      side: BorderSide(
-        color: colors.primary.withValues(alpha: selected ? 0.42 : 0.18),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Tooltip(
+            message: value == null ? label : '$label: $value',
+            excludeFromSemantics: true,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 7),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 18, color: red),
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: red,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (value case final String text)
+                      Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (onClear case final VoidCallback clear)
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: IconButton(
+                tooltip: 'Clear ${label.toLowerCase()} filter',
+                onPressed: clear,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 28,
+                  height: 32,
+                ),
+                icon: Icon(Icons.close_rounded, size: 14, color: red),
+              ),
+            ),
+        ],
       ),
-      backgroundColor: colors.surface,
-      selectedColor: AppTheme.rose,
     );
   }
 }

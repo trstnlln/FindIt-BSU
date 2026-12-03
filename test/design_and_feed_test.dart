@@ -10,6 +10,7 @@ import 'package:finditbsu_app/screens/home/explore_search_header.dart';
 import 'package:finditbsu_app/theme/app_theme.dart';
 import 'package:finditbsu_app/widgets/campus_header.dart';
 import 'package:finditbsu_app/widgets/campus_report_feed.dart';
+import 'package:finditbsu_app/widgets/campus_surfaces.dart';
 import 'package:finditbsu_app/widgets/item_card.dart';
 
 ItemModel report({String status = 'open'}) => ItemModel(
@@ -36,6 +37,59 @@ Widget host(Widget child, {double scale = 1}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('campus tabs follow the drag on the tab strip and the page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        const DefaultTabController(
+          length: 2,
+          child: Column(
+            children: [
+              CampusTabs(labels: ['Lost Items', 'Found Items']),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    Center(child: Text('Lost feed')),
+                    Center(child: Text('Found feed')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final tabs = find.byType(TabBar);
+    final tabBar = tester.widget<TabBar>(tabs);
+    final controller = tabBar.controller!;
+    final width = tester.getSize(tabs).width;
+    expect(tabBar.indicatorAnimation, TabIndicatorAnimation.linear);
+
+    final stripDrag = await tester.startGesture(tester.getCenter(tabs));
+    await stripDrag.moveBy(const Offset(-22, 0));
+    await stripDrag.moveBy(Offset(-width * .17, 0));
+    await tester.pump();
+    expect(controller.index, 0);
+    expect(controller.animation!.value, inExclusiveRange(0, 1));
+    await stripDrag.moveBy(Offset(-width * .16, 0));
+    await stripDrag.up();
+    await tester.pumpAndSettle();
+    expect(controller.index, 1);
+    expect(find.text('Found feed').hitTestable(), findsOneWidget);
+
+    final page = find.byType(TabBarView);
+    final pageDrag = await tester.startGesture(tester.getCenter(page));
+    await pageDrag.moveBy(const Offset(22, 0));
+    await pageDrag.moveBy(Offset(width * .35, 0));
+    await tester.pump();
+    expect(controller.animation!.value, inExclusiveRange(0, 1));
+    await pageDrag.moveBy(Offset(width * .3, 0));
+    await pageDrag.up();
+    await tester.pumpAndSettle();
+    expect(controller.index, 0);
+    expect(find.text('Lost feed').hitTestable(), findsOneWidget);
+  });
   test(
     'matches explain the ranking and exclude inactive and archived reports',
     () {
@@ -62,37 +116,39 @@ void main() {
   testWidgets(
     'Explore shows red filter labels without duplicate category shortcuts',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 700);
+      tester.view.physicalSize = const Size(390, 700);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final controller = TextEditingController();
       addTearDown(controller.dispose);
       var categoryOpened = false;
-      await tester.pumpWidget(
-        host(
-          ExploreSearchHeader(
-            searchController: controller,
-            searchQuery: '',
-            selectedCategory: null,
-            selectedLocation: null,
-            selectedStatus: null,
-            selectedDate: null,
-            onSearchChanged: (_) {},
-            onCategoryChanged: (_) {},
-            onClearLocation: () {},
-            onClearStatus: () {},
-            onClearDate: () {},
-            onPickCategory: () => categoryOpened = true,
-            onPickLocation: () {},
-            onPickStatus: () {},
-            onPickDate: () {},
-            onReset: () {},
-          ),
-          scale: 1.8,
+      Widget searchHeader(double scale) => host(
+        ExploreSearchHeader(
+          searchController: controller,
+          searchQuery: '',
+          selectedCategory: null,
+          selectedLocation: null,
+          selectedStatus: null,
+          selectedDate: null,
+          onSearchChanged: (_) {},
+          onCategoryChanged: (_) {},
+          onClearLocation: () {},
+          onClearStatus: () {},
+          onClearDate: () {},
+          onPickCategory: () => categoryOpened = true,
+          onPickLocation: () {},
+          onPickStatus: () {},
+          onPickDate: () {},
+          onReset: () {},
         ),
+        scale: scale,
       );
-      for (final label in ['Location', 'Category', 'Status: Open', 'Date']) {
+      await tester.pumpWidget(searchHeader(1));
+      final rowTop = tester.getTopLeft(find.text('Location')).dy;
+      for (final label in ['Location', 'Category', 'Status', 'Date']) {
+        expect(tester.getTopLeft(find.text(label)).dy, rowTop);
+        expect(tester.getRect(find.text(label)).right, lessThan(390));
         final text = tester.widget<Text>(find.text(label));
         expect(text.style?.color, AppTheme.light.colorScheme.primary);
       }
@@ -101,6 +157,14 @@ void main() {
       }
       await tester.tap(find.text('Category'));
       expect(categoryOpened, isTrue);
+      tester.view.physicalSize = const Size(320, 700);
+      await tester.pumpWidget(searchHeader(1.8));
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(-260, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Date').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
