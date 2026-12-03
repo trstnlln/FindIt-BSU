@@ -5,6 +5,11 @@ import '../../services/item_service.dart';
 import '../details/item_details_screen.dart';
 import '../../widgets/empty_state_view.dart';
 import '../../services/device_alerts.dart';
+import '../../models/document_dates.dart';
+import '../../utils/helpers.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/campus_motion.dart';
+import '../../widgets/campus_inbox_tile.dart';
 
 class CloudAlertsScreen extends StatefulWidget {
   const CloudAlertsScreen({super.key});
@@ -42,15 +47,21 @@ class _CloudAlertsScreenState extends State<CloudAlertsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Server alerts')),
+    appBar: campusPageBar(context, 'Server alerts'),
     body: Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: OutlinedButton.icon(
-            onPressed: _enabling ? null : _enable,
-            icon: const Icon(Icons.notifications_active_outlined),
-            label: Text(_enabling ? 'Enabling…' : 'Enable device alerts'),
+          child: CampusEntrance(
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _enabling ? null : _enable,
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: Text(_enabling ? 'Enabling…' : 'Enable device alerts'),
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+              ),
+            ),
           ),
         ),
         Expanded(
@@ -73,24 +84,28 @@ class _CloudAlertsScreenState extends State<CloudAlertsScreen> {
                 return const EmptyStateView(
                   icon: Icons.notifications_none_rounded,
                   title: 'You’re all caught up',
-                  subtitle: 'Match alerts, saved-search results, claim updates, and report reminders appear here.',
+                  subtitle:
+                      'Match alerts, saved-search results, claim updates, and report reminders appear here.',
                 );
               }
-              return ListView.builder(
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemCount: docs.length,
                 itemBuilder: (context, index) {
                   final doc = docs[index];
                   final data = doc.data();
-                  return ListTile(
-                    isThreeLine: true,
-                    leading: Icon(
-                      data['read'] == true
-                          ? Icons.notifications_none
-                          : Icons.notifications_active,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(data['title'] as String? ?? 'FindIt update'),
-                    subtitle: Text(data['body'] as String? ?? ''),
+                  final read = data['read'] == true;
+                  return CampusInboxTile(
+                    icon: read
+                        ? Icons.notifications_none
+                        : Icons.notifications_active,
+                    unread: !read,
+                    title: data['title'] as String? ?? 'FindIt update',
+                    body: data['body'] as String? ?? '',
+                    time: data['createdAt'] == null
+                        ? null
+                        : formatTimeAgo(parseDocumentDate(data['createdAt'])),
                     onTap: () async {
                       try {
                         await doc.reference.update({'read': true});

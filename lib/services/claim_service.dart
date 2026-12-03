@@ -76,7 +76,9 @@ class ClaimService {
       if (duplicate.exists) {
         throw Exception('You already submitted a claim for this item.');
       }
-      if (data == null || data['status'] != 'open') {
+      if (data == null ||
+          data['status'] != 'open' ||
+          data['archived'] == true) {
         throw Exception('This item is no longer open for claims.');
       }
       if (data['ownerId'] != ownerId || ownerId == claimantId) {
@@ -209,7 +211,10 @@ class ClaimService {
         'status': 'approved',
         'updatedAt': now,
       });
-      transaction.update(item.reference, {'status': 'claimed'});
+      transaction.update(item.reference, {
+        'status': 'claimed',
+        'approvedClaimId': claimId,
+      });
       for (final doc in others) {
         final data = doc.data() as Map<String, dynamic>?;
         if (['pending', 'reviewing'].contains(data?['status'])) {

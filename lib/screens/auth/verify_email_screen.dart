@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/campus_motion.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/campus_surfaces.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});
@@ -47,54 +50,105 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const BrandLogo(size: 80),
-                const SizedBox(height: 24),
-                Text(
-                  'Verify your email',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Open the verification link sent to ${context.watch<AuthProvider>().currentUser?.email ?? 'your inbox'}. Then return here to continue.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                if (_message != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(_message!, textAlign: TextAlign.center),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final email = context.watch<AuthProvider>().currentUser?.email;
+    return Scaffold(
+      body: CampusGlow(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: CampusEntrance(
+                  child: Column(
+                    children: [
+                      const BrandLogo(size: 54),
+                      const SizedBox(height: 18),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(22),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Center(
+                                child: CampusIconTile(
+                                  Icons.mark_email_unread_outlined,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Verify your email',
+                                style: theme.textTheme.headlineSmall,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Open the verification link in your inbox, then return here to continue.',
+                                textAlign: TextAlign.center,
+                              ),
+                              if (email != null) ...[
+                                const SizedBox(height: 10),
+                                Text(
+                                  email,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                              if (_message != null) ...[
+                                const SizedBox(height: 14),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: CampusCallout(
+                                    icon: Icons.info_outline_rounded,
+                                    message: _message!,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 22),
+                              FilledButton(
+                                onPressed: _busy ? null : _check,
+                                style: FilledButton.styleFrom(
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: Text(
+                                  _busy
+                                      ? 'Checking…'
+                                      : 'I’ve verified my email',
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                onPressed: _busy ? null : _resend,
+                                style: OutlinedButton.styleFrom(
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: const Text('Resend verification email'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => context.read<AuthProvider>().logout(),
+                        child: const Text('Use another account'),
+                      ),
+                    ],
                   ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _busy ? null : _check,
-                  child: Text(_busy ? 'Checking…' : 'I’ve verified my email'),
                 ),
-                TextButton(
-                  onPressed: _busy ? null : _resend,
-                  child: const Text('Resend verification email'),
-                ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => context.read<AuthProvider>().logout(),
-                  child: const Text('Use another account'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

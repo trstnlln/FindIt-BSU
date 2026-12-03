@@ -55,17 +55,43 @@ service cloud.firestore {
           request.resource.data.token is string && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 2000;
       }
     }
+    function optionalText(data, field, maxLength) {
+      let value = data.get(field, null);
+      return value == null || (value is string && value.size() <= maxLength);
+    }
+    function approvingClaim(itemId) {
+      let claimId = request.resource.data.get('approvedClaimId', null);
+      return claimId is string &&
+        get(/databases/$(database)/documents/claims/$(claimId)).data.status in ['pending', 'reviewing'] &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.status == 'approved' &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.itemId == itemId &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.ownerId == request.auth.uid;
+    }
     match /items/{itemId} {
       allow read: if campusMember();
       allow create: if campusMember() && request.resource.data.ownerId == request.auth.uid &&
         request.resource.data.type in ['lost','found'] && request.resource.data.status == 'open' &&
         request.resource.data.get('archived', false) == false && request.resource.data.get('moderated', false) == false &&
+        !('approvedClaimId' in request.resource.data) &&
+        optionalText(request.resource.data, 'category', 120) &&
+        optionalText(request.resource.data, 'location', 200) &&
+        optionalText(request.resource.data, 'specificLocation', 2000) &&
+        optionalText(request.resource.data, 'custodyLocation', 200) &&
+        optionalText(request.resource.data, 'verificationQuestion', 2000) &&
+        optionalText(request.resource.data, 'photoUrl', 4096) &&
         request.resource.data.date is int && request.resource.data.date >= 0 && request.resource.data.date <= request.time.toMillis() + 86400000 &&
         request.resource.data.createdAt is int && request.resource.data.createdAt >= 0 && request.resource.data.createdAt <= request.time.toMillis() + 300000 &&
         request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120 &&
         request.resource.data.description is string && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000;
       allow update: if ownsItem(itemId) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','location','custodyLocation','status','updatedAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','location','custodyLocation','status','updatedAt','approvedClaimId']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['location']) ||
+          optionalText(request.resource.data, 'location', 200)) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['custodyLocation']) ||
+          optionalText(request.resource.data, 'custodyLocation', 200)) &&
+        ((resource.data.status == 'open' && request.resource.data.status == 'claimed')
+          ? approvingClaim(itemId)
+          : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approvedClaimId'])) &&
         request.resource.data.status in ['open','claimed','returned'] &&
         request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120 &&
         request.resource.data.description is string && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000 &&
@@ -113,7 +139,8 @@ service cloud.firestore {
          (resource.data.status in ['pending','reviewing'] && request.resource.data.status == 'approved' &&
           get(/databases/$(database)/documents/items/$(resource.data.itemId)).data.status == 'open' &&
           get(/databases/$(database)/documents/items/$(resource.data.itemId)).data.get('archived', false) == false &&
-          getAfter(/databases/$(database)/documents/items/$(resource.data.itemId)).data.status == 'claimed') ||
+          getAfter(/databases/$(database)/documents/items/$(resource.data.itemId)).data.status == 'claimed' &&
+          getAfter(/databases/$(database)/documents/items/$(resource.data.itemId)).data.approvedClaimId == claimId) ||
          (resource.data.status == 'approved' && request.resource.data.status == 'ready' && get(/databases/$(database)/documents/items/$(resource.data.itemId)).data.status == 'claimed') ||
          (resource.data.status in ['approved','ready'] && request.resource.data.status == 'returned' &&
           getAfter(/databases/$(database)/documents/items/$(resource.data.itemId)).data.status == 'returned'));

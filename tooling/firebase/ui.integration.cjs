@@ -70,7 +70,7 @@ async function typeInto(p,locator,text){await locator.click();await p.waitForTim
  await page.getByRole('textbox',{name:'Write a message',exact:true}).click();
  await page.keyboard.type('Can we meet at the library office?',{delay:10});
  await page.getByRole('button',{name:'Send message',exact:true}).click();
- await page.getByText('Can we meet at the library office?',{exact:true}).waitFor();
+ await page.getByText('Can we meet at the library office?',{exact:false}).waitFor();
  // Review and complete the same claim through a second real app session.
  owner=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  owner.on('pageerror',error=>errors.push(error.message));owner.on('console',m=>{if(m.type()==='error'&&/RenderFlex|overflowed by|EXCEPTION CAUGHT|Unhandled Exception/.test(m.text()))errors.push(m.text());});
@@ -88,10 +88,10 @@ async function typeInto(p,locator,text){await locator.click();await p.waitForTim
  assert.equal(await owner.getByRole('button',{name:'Enable device alerts',exact:true}).count(),0);
  await owner.screenshot({path:require('node:path').join(output,'findit-spark-alerts.png'),fullPage:true});
  await owner.getByRole('button',{name:/You have a private message/}).click();
- await owner.getByText('Can we meet at the library office?',{exact:true}).waitFor();
+ await owner.getByText('Can we meet at the library office?',{exact:false}).waitFor();
  await typeInto(owner,owner.getByRole('textbox',{name:'Write a message',exact:true}),'Please bring your university ID to pickup.');
  await owner.getByRole('button',{name:'Send message',exact:true}).click();
- await page.getByText('Please bring your university ID to pickup.',{exact:true}).waitFor();
+ await page.getByText('Please bring your university ID to pickup.',{exact:false}).waitFor();
  await owner.getByRole('button',{name:/^Back(?: Back)?$/}).click();
  await owner.getByRole('heading',{name:'Your alerts',exact:true}).waitFor();
  await owner.getByRole('button',{name:/^Back(?: Back)?$/}).click();

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../widgets/university_sign_in_button.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/form_error_banner.dart';
 
 /// Register screen — collects name, email, password, and role,
 /// then creates a Firebase Auth account and saves the profile to Firestore.
@@ -91,225 +93,205 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isLoading = context.watch<AuthProvider>().isLoading;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: const BackButton(),
-        title: Text(
-          'Create Account',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
-          ),
+      appBar: campusPageBar(context, 'Create Account'),
+      body: CampusFormBody(
+        header: const CampusCallout(
+          icon: Icons.person_add_alt_1_rounded,
+          title: 'Join FindIt BSU',
+          message:
+              'Use a university account to report and recover lost items on campus.',
         ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ── Header ──────────────────────────────────────────────
-                Text(
-                  'Join FindIt BSU',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: colorScheme.primary,
-                  ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              UniversitySignInButton(
+                primary: true,
+                isLoading: isLoading,
+                onPressed: isLoading ? null : _continueWithUniversityAccount,
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                  'Staff using another email: ask a FindIt-BSU administrator to approve your account, then sign in with Google or use Forgot password.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Help your campus community by reporting and recovering lost items.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 16),
+                Semantics(
+                  liveRegion: true,
+                  child: FormErrorBanner(message: _errorMessage!),
                 ),
-                const SizedBox(height: 28),
-
-                UniversitySignInButton(
-                  isLoading: isLoading,
-                  onPressed: isLoading ? null : _continueWithUniversityAccount,
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Staff using another email: ask a FindIt-BSU administrator to approve your account, then sign in with Google or use Forgot password.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 16),
-                  _buildErrorBanner(_errorMessage!, colorScheme),
-                ],
-                const SizedBox(height: 24),
+              ],
+              if (UniversitySignInButton.isSupported) ...[
+                const SizedBox(height: 22),
+                const Divider(),
+                const SizedBox(height: 8),
                 const Text(
                   'Or register with email',
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
+              ],
 
-                // ── Role Selector ────────────────────────────────────────
-                Text(
-                  'I am a...',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+              // ── Role Selector ────────────────────────────────────────
+              Text(
+                'I am a...',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 10),
-                _buildRoleSelector(colorScheme),
-                const SizedBox(height: 24),
+              ),
+              const SizedBox(height: 10),
+              _buildRoleSelector(colorScheme),
+              const SizedBox(height: 24),
 
-                // ── Name Field ───────────────────────────────────────────
-                _buildTextField(
-                  id: 'register_name',
-                  controller: _nameController,
-                  label: 'Full name',
-                  icon: Icons.person_outline,
-                  action: TextInputAction.next,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'Please enter your full name.';
-                    }
-                    if (v.trim().length > 200) {
-                      return 'Use a name of 200 characters or fewer.';
-                    }
-                    if (v.trim().length < 2) {
-                      return 'Name must be at least 2 characters.';
-                    }
-                    return null;
-                  },
+              // ── Name Field ───────────────────────────────────────────
+              _buildTextField(
+                id: 'register_name',
+                controller: _nameController,
+                label: 'Full name',
+                icon: Icons.person_outline,
+                action: TextInputAction.next,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Please enter your full name.';
+                  }
+                  if (v.trim().length > 200) {
+                    return 'Use a name of 200 characters or fewer.';
+                  }
+                  if (v.trim().length < 2) {
+                    return 'Name must be at least 2 characters.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // ── Email Field ──────────────────────────────────────────
+              _buildTextField(
+                id: 'register_email',
+                controller: _emailController,
+                label: 'University email',
+                icon: Icons.email_outlined,
+                keyboardType: TextInputType.emailAddress,
+                action: TextInputAction.next,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Please enter your email.';
+                  }
+                  final email = v.trim().toLowerCase();
+                  final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                  if (!emailRegex.hasMatch(email)) {
+                    return 'Please enter a valid email address.';
+                  }
+                  if (!email.endsWith('@g.batstate-u.edu.ph')) {
+                    return 'Must be an official @g.batstate-u.edu.ph email address.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // ── Password Field ───────────────────────────────────────
+              _buildPasswordField(
+                id: 'register_password',
+                controller: _passwordController,
+                label: 'Password',
+                obscure: _obscurePassword,
+                onToggle: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                action: TextInputAction.next,
+                validator: (v) {
+                  if (v == null || v.isEmpty) {
+                    return 'Please enter a password.';
+                  }
+                  if (v.length < 6) {
+                    return 'Password must be at least 6 characters.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // ── Confirm Password Field ───────────────────────────────
+              _buildPasswordField(
+                id: 'register_confirm_password',
+                controller: _confirmPasswordController,
+                label: 'Confirm password',
+                obscure: _obscureConfirm,
+                onToggle: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
+                action: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+                validator: (v) {
+                  if (v == null || v.isEmpty) {
+                    return 'Please confirm your password.';
+                  }
+                  if (v != _passwordController.text) {
+                    return 'Passwords do not match.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // ── Register Button ──────────────────────────────────────
+              FilledButton(
+                onPressed: isLoading ? null : _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const StadiumBorder(),
                 ),
-                const SizedBox(height: 14),
-
-                // ── Email Field ──────────────────────────────────────────
-                _buildTextField(
-                  id: 'register_email',
-                  controller: _emailController,
-                  label: 'University email',
-                  icon: Icons.email_outlined,
-                  keyboardType: TextInputType.emailAddress,
-                  action: TextInputAction.next,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'Please enter your email.';
-                    }
-                    final email = v.trim().toLowerCase();
-                    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                    if (!emailRegex.hasMatch(email)) {
-                      return 'Please enter a valid email address.';
-                    }
-                    if (!email.endsWith('@g.batstate-u.edu.ph')) {
-                      return 'Must be an official @g.batstate-u.edu.ph email address.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-
-                // ── Password Field ───────────────────────────────────────
-                _buildPasswordField(
-                  id: 'register_password',
-                  controller: _passwordController,
-                  label: 'Password',
-                  obscure: _obscurePassword,
-                  onToggle: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  action: TextInputAction.next,
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return 'Please enter a password.';
-                    }
-                    if (v.length < 6) {
-                      return 'Password must be at least 6 characters.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-
-                // ── Confirm Password Field ───────────────────────────────
-                _buildPasswordField(
-                  id: 'register_confirm_password',
-                  controller: _confirmPasswordController,
-                  label: 'Confirm password',
-                  obscure: _obscureConfirm,
-                  onToggle: () =>
-                      setState(() => _obscureConfirm = !_obscureConfirm),
-                  action: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return 'Please confirm your password.';
-                    }
-                    if (v != _passwordController.text) {
-                      return 'Passwords do not match.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-
-                // ── Register Button ──────────────────────────────────────
-                FilledButton(
-                  onPressed: isLoading ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Create Account',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                child: isLoading
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
                         ),
-                ),
-                const SizedBox(height: 20),
-
-                // ── Login Link ───────────────────────────────────────────
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account? ',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: isLoading
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: Text(
-                        'Log In',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.primary,
+                      )
+                    : const Text(
+                        'Create Account',
+                        style: TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+              ),
+              const SizedBox(height: 20),
+
+              // ── Login Link ───────────────────────────────────────────
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Already have an account? ',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
+                  ),
+                  TextButton(
+                    onPressed: isLoading
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: Text(
+                      'Log In',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
       ),
@@ -319,62 +301,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // ─── Widget Helpers ─────────────────────────────────────────────────────
 
   /// Segmented role selector: Student / Teacher / Staff
-  Widget _buildRoleSelector(ColorScheme colorScheme) {
-    return Row(
-      children: _roles.map((role) {
-        final isSelected = _selectedRole == role['value'];
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: GestureDetector(
-              onTap: () =>
-                  setState(() => _selectedRole = role['value'] as String),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colorScheme.primaryContainer
-                      : colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? colorScheme.primary
-                        : colorScheme.outlineVariant,
-                    width: isSelected ? 2 : 1,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Icon(
-                      role['icon'] as IconData,
-                      color: isSelected
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
-                      size: 22,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      role['label'] as String,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        color: isSelected
-                            ? colorScheme.primary
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+  Widget _buildRoleSelector(ColorScheme colors) => Wrap(
+    spacing: 8,
+    runSpacing: 6,
+    children: [
+      for (final role in _roles)
+        ChoiceChip(
+          avatar: Icon(
+            role['icon'] as IconData,
+            size: 17,
+            color: colors.primary,
           ),
-        );
-      }).toList(),
-    );
-  }
+          label: Text(role['label'] as String),
+          selected: _selectedRole == role['value'],
+          onSelected: (_) =>
+              setState(() => _selectedRole = role['value'] as String),
+          showCheckmark: false,
+          shape: const StadiumBorder(),
+        ),
+    ],
+  );
 
   Widget _buildTextField({
     required String id,
@@ -430,31 +376,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       ),
       validator: validator,
-    );
-  }
-
-  Widget _buildErrorBanner(String message, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline_rounded, size: 18, color: colorScheme.error),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: colorScheme.onErrorContainer,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

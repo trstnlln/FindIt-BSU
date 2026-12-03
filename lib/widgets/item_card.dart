@@ -64,7 +64,7 @@ class ItemCard extends StatelessWidget {
                   Text(
                     formatTimeAgo(item.createdAt),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -78,11 +78,11 @@ class ItemCard extends StatelessWidget {
                       MediaQuery.textScalerOf(context).scale(14) > 21;
                   final image = CachedImage(
                     imageUrl: item.photoUrl,
-                    width: stacked ? constraints.maxWidth : 88,
+                    width: stacked ? constraints.maxWidth : 92,
                     height: stacked ? 130 : 100,
                     borderRadius: 16,
                     fallbackWidget: Container(
-                      width: stacked ? constraints.maxWidth : 88,
+                      width: stacked ? constraints.maxWidth : 92,
                       height: stacked ? 130 : 100,
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8F3F4),
@@ -111,7 +111,7 @@ class ItemCard extends StatelessWidget {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
                           height: 1.25,
                           letterSpacing: -.3,
@@ -163,41 +163,44 @@ class ItemCard extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 14),
                 child: Divider(height: 1),
               ),
-              Wrap(
-                spacing: 20,
-                runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    formatDate(item.date),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 20,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formatDate(item.date),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'View details',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w700,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'View details',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: scheme.primary,
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 5),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               if (!lost &&
                   item.status != 'returned' &&

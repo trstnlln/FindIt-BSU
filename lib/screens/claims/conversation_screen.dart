@@ -6,6 +6,9 @@ import '../../providers/activity_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../models/claim_model.dart';
+import '../../models/document_dates.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/empty_state_view.dart';
 import '../../services/conversation_service.dart';
 
 class ConversationScreen extends StatefulWidget {
@@ -57,158 +60,230 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.claim.itemTitle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+    appBar: campusPageBar(
+      context,
+      widget.claim.itemTitle.isEmpty
+          ? 'Private conversation'
+          : widget.claim.itemTitle,
     ),
     body: SafeArea(
-      child: FutureBuilder(
-        future: _ready,
-        builder: (context, ready) {
-          if (ready.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Could not open this conversation.'),
-                  TextButton(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: FutureBuilder(
+            future: _ready,
+            builder: (context, ready) {
+              if (ready.hasError) {
+                return EmptyStateView(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Could not open this conversation.',
+                  subtitle: 'Check your connection and try again.',
+                  actionButton: OutlinedButton(
                     onPressed: () =>
                         setState(() => _ready = _service.open(widget.claim)),
                     child: const Text('Try again'),
                   ),
-                ],
-              ),
-            );
-          }
-          if (ready.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Arrange a handover at an agreed campus office. Never send passwords or pay to recover an item.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
-              Expanded(
-                child: StreamBuilder(
-                  stream: _messages,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Text(
-                          'Messages are unavailable. Reopen this conversation to retry.',
-                        ),
-                      );
-                    }
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final docs = snapshot.data!.docs;
-                    if (docs.isNotEmpty &&
-                        docs.first.data()['senderId'] !=
-                            FirebaseAuth.instance.currentUser?.uid &&
-                        _readMessage != docs.first.id) {
-                      _readMessage = docs.first.id;
-                      WidgetsBinding.instance.addPostFrameCallback((_) async {
-                        if (!mounted) return;
-                        try {
-                          await context
-                              .read<ActivityProvider>()
-                              .markMessageRead(widget.claim.id, docs.first.id);
-                        } catch (_) {
-                          if (mounted) _readMessage = null;
+                );
+              }
+              if (ready.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return Column(
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 10, 16, 2),
+                    child: CampusCallout(
+                      icon: Icons.lock_outline_rounded,
+                      title: 'Private conversation',
+                      message:
+                          'Arrange a handover at an agreed campus office. Never send passwords or pay to recover an item.',
+                    ),
+                  ),
+                  Expanded(
+                    child: StreamBuilder(
+                      stream: _messages,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return const EmptyStateView(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            title: 'Messages are unavailable',
+                            subtitle: 'Reopen this conversation to retry.',
+                          );
                         }
-                      });
-                    }
-                    if (docs.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'Start a private conversation about this claim.',
-                        ),
-                      );
-                    }
-                    return ListView.builder(
-                      reverse: true,
-                      padding: const EdgeInsets.all(16),
-                      itemCount: docs.length,
-                      itemBuilder: (context, index) {
-                        final data = docs[index].data();
-                        final mine =
-                            data['senderId'] ==
-                            FirebaseAuth.instance.currentUser?.uid;
-                        return Align(
-                          alignment: mine
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Container(
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.sizeOf(context).width * .78,
-                            ),
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: mine
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Text(
-                              data['text'] as String? ?? '',
-                              style: TextStyle(
-                                color: mine
-                                    ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        final docs = snapshot.data!.docs;
+                        if (docs.isNotEmpty &&
+                            docs.first.data()['senderId'] !=
+                                FirebaseAuth.instance.currentUser?.uid &&
+                            _readMessage != docs.first.id) {
+                          _readMessage = docs.first.id;
+                          WidgetsBinding.instance.addPostFrameCallback((
+                            _,
+                          ) async {
+                            if (!mounted) return;
+                            try {
+                              await context
+                                  .read<ActivityProvider>()
+                                  .markMessageRead(
+                                    widget.claim.id,
+                                    docs.first.id,
+                                  );
+                            } catch (_) {
+                              if (mounted) _readMessage = null;
+                            }
+                          });
+                        }
+                        if (docs.isEmpty) {
+                          return const EmptyStateView(
+                            icon: Icons.forum_outlined,
+                            title: 'Start a private conversation',
+                            subtitle:
+                                'Use the message box below to discuss this claim.',
+                          );
+                        }
+                        return ListView.builder(
+                          reverse: true,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: docs.length,
+                          itemBuilder: (context, index) {
+                            final data = docs[index].data();
+                            final mine =
+                                data['senderId'] ==
+                                FirebaseAuth.instance.currentUser?.uid;
+                            return _MessageBubble(
+                              text: data['text'] as String? ?? '',
+                              sentAt: parseDocumentDate(data['sentAt']),
+                              mine: mine,
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _text,
-                        enabled: !_sending,
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 2000,
-                        decoration: const InputDecoration(
-                          hintText: 'Write a message',
-                          counterText: '',
-                        ),
-                      ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      tooltip: 'Send message',
-                      onPressed: _sending ? null : _send,
-                      icon: Icon(
-                        _sending ? Icons.hourglass_top : Icons.send_rounded,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
+                  ),
+                  _buildComposer(context),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     ),
   );
+
+  Widget _buildComposer(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _text,
+              enabled: !_sending,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 2000,
+              decoration: InputDecoration(
+                hintText: 'Write a message',
+                counterText: '',
+                fillColor: Theme.of(context).scaffoldBackgroundColor,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox.square(
+            dimension: 50,
+            child: IconButton.filled(
+              tooltip: 'Send message',
+              onPressed: _sending ? null : _send,
+              icon: _sending
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.send_rounded),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({
+    required this.text,
+    required this.sentAt,
+    required this.mine,
+  });
+
+  final String text;
+  final DateTime sentAt;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final ink = mine ? colors.onPrimary : colors.onSurface;
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth * .83),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: mine ? colors.primary : colors.surface,
+            border: mine
+                ? null
+                : Border.all(
+                    color: colors.outlineVariant.withValues(alpha: .65),
+                  ),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(mine ? 18 : 5),
+              bottomRight: Radius.circular(mine ? 5 : 18),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: mine
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
+            children: [
+              Text(
+                text,
+                style: theme.textTheme.bodyMedium?.copyWith(color: ink),
+              ),
+              if (sentAt.millisecondsSinceEpoch != 0) ...[
+                const SizedBox(height: 3),
+                Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatTimeOfDay(TimeOfDay.fromDateTime(sentAt.toLocal())),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: mine
+                        ? ink.withValues(alpha: .86)
+                        : colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

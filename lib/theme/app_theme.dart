@@ -5,7 +5,15 @@ abstract final class AppTheme {
   static const spartanRed = Color(0xFFC8102E);
   static const burgundy = spartanRed;
   static const ivory = Color(0xFFFFFFFF);
-  static const canvas = Color(0xFFF8F7F8);
+  static const canvas = Color(0xFFF5F3F3);
+  static const tabTrack = Color(0xFFE9E5E5);
+  static const rose = Color(0xFFFCEEF0);
+  static const cardShadow = Color(0x302A171B);
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFC82844), Color(0xFF810D25)],
+  );
   static const foundAccent = Color(0xFF70313C);
 
   static ThemeData get light {
@@ -16,7 +24,7 @@ abstract final class AppTheme {
       tertiary: const Color(0xFF8B1A2C),
       primaryContainer: const Color(0xFFFFE8EC),
       onPrimaryContainer: const Color(0xFF750018),
-      surfaceContainerLow: const Color(0xFFFFF7F8),
+      surfaceContainerLow: const Color(0xFFFFFAFA),
       surface: ivory,
       onSurface: const Color(0xFF292426),
       onSurfaceVariant: const Color(0xFF6F6267),
@@ -91,14 +99,16 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: burgundy, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
+          horizontal: 16,
+          vertical: 15,
         ),
         errorMaxLines: 3,
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 0,
+        elevation: 3,
+        shadowColor: cardShadow,
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
@@ -125,7 +135,7 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         indicatorColor: scheme.primaryContainer,
-        height: 76,
+        height: 65,
         elevation: 0,
         labelTextStyle: const WidgetStatePropertyAll(
           TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -134,7 +144,10 @@ abstract final class AppTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: burgundy,
         foregroundColor: Colors.white,
-        elevation: 0,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(19)),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

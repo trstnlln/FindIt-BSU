@@ -18,13 +18,11 @@ service firebase.storage {
       // Anyone authenticated can view item photos in the feed and details
       allow read: if isAuthenticated();
 
-      // Only authenticated users with @g.batstate-u.edu.ph email can upload item images (up to 5MB)
-      allow create: if isBatStateUEmail() &&
+      // Legacy paths carry no owner ID. Clients can only create a new photo.
+      allow write: if resource == null && isBatStateUEmail() &&
                     request.resource.size < 5 * 1024 * 1024 &&
                     request.resource.contentType.matches('image/.*');
 
-      // Allow owner/authenticated to update or delete photos
-      allow update, delete: if isAuthenticated();
     }
 
     // User profile pictures (if applicable)

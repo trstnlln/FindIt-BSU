@@ -30,7 +30,7 @@ async function notify(uid,id,data) {
   catch (error) { if (error.code === 6 || error.code === 'already-exists') return; throw error; }
 }
 exports.itemAlerts = onDocumentCreated({document:'items/{itemId}',region,retry:true}, async event => {
-  const item = event.data?.data(); if (!item || item.status !== 'open') return;
+  const item = event.data?.data(); if (!item || item.archived || item.status !== 'open' || !['lost', 'found'].includes(item.type)) return;
   const itemId = event.params.itemId;
   const opposite = item.type === 'lost' ? 'found' : 'lost';
   // Paginate instead of loading the entire campus feed into memory.
@@ -51,7 +51,7 @@ exports.claimCreated = onDocumentCreated({document:'claims/{claimId}',region,ret
 });
 exports.claimUpdated = onDocumentUpdated({document:'claims/{claimId}',region,retry:true}, async event => {
   const before = event.data?.before.data(); const claim = event.data?.after.data();
-  if (!claim || before.status === claim.status) return;
+  if (!claim || before?.status === claim.status) return;
   const text = {reviewing:'Your claim is under review.',approved:'Your claim is approved. Wait for pickup instructions.',ready:'Your item is ready for pickup. Coordinate a safe handover.',returned:'Your item was marked returned.',rejected:'The reporter could not confirm this claim.'}[claim.status];
   if (text) await notify(claim.claimantId,key(['stage',event.params.claimId,event.id]),{type:'claim_update',title:'Your claim has an update',body:text,itemId:claim.itemId,claimId:event.params.claimId});
 });
@@ -60,7 +60,7 @@ exports.messageAlert = onDocumentCreated({document:'conversations/{claimId}/mess
   const conversation = (await db.collection('conversations').doc(event.params.claimId).get()).data();
   if (!conversation) return;
   const recipient = message.senderId === conversation.ownerId ? conversation.claimantId : conversation.ownerId;
-  await notify(recipient,key(['message',event.params.messageId]),{type:'message',title:'You have a private message',body:'Open your claim to continue the conversation.',itemId:conversation.itemId,claimId:event.params.claimId});
+  await notify(recipient,key(['message',event.params.claimId,event.params.messageId]),{type:'message',title:'You have a private message',body:'Open your claim to continue the conversation.',itemId:conversation.itemId,claimId:event.params.claimId});
 });
 exports.pushAlert = onDocumentCreated({document:'users/{uid}/notifications/{id}',region,retry:true}, async event => {
   const data = event.data?.data(); if (!data) return;
@@ -70,7 +70,9 @@ exports.pushAlert = onDocumentCreated({document:'users/{uid}/notifications/{id}'
     const result = await getMessaging().sendEachForMulticast({tokens:docs.map(doc=>doc.data().token),notification:{title:'FindIt BSU',body:'You have a campus lost-and-found update.'},data:{itemId:String(data.itemId || ''),notificationId:event.params.id}});
     for (let i=0;i<docs.length;i++) {
       const error = result.responses[i].error;
-      if (error && ['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(error.code)) await docs[i].ref.delete();
+      if (error && ['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(error.code)) await docs[i].ref.delete({lastUpdateTime: docs[i].updateTime}).catch(error => {
+        if (error.code !== 5 && error.code !== 9) throw error;
+      });
       else if (error) logger.warn('Notification delivery failed',{code:error.code});
     }
   }

@@ -6,11 +6,15 @@ function timestampMillis(value) {
   return NaN;
 }
 const keywords = text => new Set(String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(word => word.length >= 3 && !['the','and','with','for','this','that','from','have','lost','found','item','please','help','near','inside','outside','around'].includes(word)));
+function sameText(a, b) {
+  return typeof a === 'string' && a.length > 0 &&
+    typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
+}
 function matchScore(a,b) {
   if (a.archived || b.archived || a.type === b.type || a.status !== 'open' || b.status !== 'open' || a.ownerId === b.ownerId) return 0;
   let score = 0;
-  if (a.category && a.category.toLowerCase() === b.category?.toLowerCase()) score += 40;
-  if (a.location && a.location.toLowerCase() === b.location?.toLowerCase()) score += 25;
+  if (sameText(a.category, b.category)) score += 40;
+  if (sameText(a.location, b.location)) score += 25;
   const days = Math.abs(timestampMillis(a.date) - timestampMillis(b.date)) / 86400000;
   if (days < 3) score += 20; else if (days < 6) score += 15; else if (days < 11) score += 10;
   const words = keywords(`${b.title} ${b.description}`);

@@ -24,15 +24,6 @@ class DefaultFirebaseOptions {
         return android;
       case TargetPlatform.iOS:
         return ios;
-      case TargetPlatform.macOS:
-        return macos;
-      case TargetPlatform.windows:
-        return windows;
-      case TargetPlatform.linux:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for linux - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
       default:
         throw UnsupportedError(
           'DefaultFirebaseOptions are not supported for this platform.',
@@ -66,25 +57,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'finditbsu.firebasestorage.app',
     iosClientId: '481065112485-c2o7uqktqcje3ju1pt0n7abk546cq6om.apps.googleusercontent.com',
     iosBundleId: 'com.example.finditbsuApp',
-  );
-
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyC0nqrgLvMCFervOGjpcPumg3N6_2scB0I',
-    appId: '1:481065112485:ios:a9d46af39f7f5cc08f0e4c',
-    messagingSenderId: '481065112485',
-    projectId: 'finditbsu',
-    storageBucket: 'finditbsu.firebasestorage.app',
-    iosClientId: '481065112485-c2o7uqktqcje3ju1pt0n7abk546cq6om.apps.googleusercontent.com',
-    iosBundleId: 'com.example.finditbsuApp',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyDTswVYfHAnBXSxoL1Ws8mWiIClzIhrAgc',
-    appId: '1:481065112485:web:db893b526a9968f18f0e4c',
-    messagingSenderId: '481065112485',
-    projectId: 'finditbsu',
-    authDomain: 'finditbsu.firebaseapp.com',
-    storageBucket: 'finditbsu.firebasestorage.app',
-    measurementId: 'G-GDJQ3JEY99',
   );
 }

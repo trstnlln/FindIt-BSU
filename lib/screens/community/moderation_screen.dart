@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/community_service.dart';
 import '../../services/item_service.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/empty_state_view.dart';
 import '../details/item_details_screen.dart';
 
 class ModerationScreen extends StatefulWidget {
@@ -18,41 +20,58 @@ class _ModerationScreenState extends State<ModerationScreen> {
       .snapshots();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Campus moderation')),
+    appBar: campusPageBar(context, 'Campus moderation'),
     body: StreamBuilder(
       stream: _reports,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
+          return const EmptyStateView(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'Moderation inbox unavailable',
+            subtitle:
                 'This inbox requires campus moderator access. Ask your project administrator if you need access.',
-              ),
-            ),
           );
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.data!.docs.isEmpty) {
-          return const Center(child: Text('No open concerns.'));
+          return const EmptyStateView(
+            icon: Icons.verified_user_outlined,
+            title: 'No open concerns',
+            subtitle:
+                'New concerns from the campus community will appear here for review.',
+          );
         }
         return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: snapshot.data!.docs.map((doc) {
             final data = doc.data();
             return Card(
-              margin: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 12),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      data['reason'] as String? ?? 'Concern',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    Row(
+                      children: [
+                        const CampusIconTile(Icons.flag_outlined),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            data['reason'] as String? ?? 'Concern',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(data['details'] as String? ?? ''),
+                    if (data['details'] case final String details
+                        when details.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(details),
+                    ],
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 12,
                       children: [
