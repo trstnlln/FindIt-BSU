@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/item_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/claim_service.dart';
+import '../../services/community_service.dart';
 import '../../services/item_service.dart';
 import '../../utils/helpers.dart';
 import '../report/edit_report_screen.dart';
@@ -22,23 +23,48 @@ import 'possible_matches_section.dart';
 /// Screen displaying the complete details of a lost or found item,
 /// with options to submit an ownership claim, view incoming claims,
 /// see possible opposite-type matches, and mark items as returned.
-class ItemDetailsScreen extends StatelessWidget {
+class ItemDetailsScreen extends StatefulWidget {
   final ItemModel item;
 
   const ItemDetailsScreen({super.key, required this.item});
 
+  @override
+  State<ItemDetailsScreen> createState() => _ItemDetailsScreenState();
+}
+
+class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
+  String? _moderatorUid;
+  Future<bool>? _moderatorAccess;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = context.watch<AuthProvider>();
+    final uid = auth.isEmailVerified && auth.hasCampusAccess
+        ? auth.currentUser?.id
+        : null;
+    if (_moderatorUid == uid) return;
+    _moderatorUid = uid;
+    _moderatorAccess = uid == null ? null : CommunityService().canModerate();
+  }
+
   Future<void> _confirmArchiveItem(
     BuildContext context,
     ItemModel item,
-    ItemService itemService,
-  ) async {
+    ItemService itemService, {
+    bool moderation = false,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Archive this report?'),
+        title: Text(
+          moderation ? 'Remove this report?' : 'Archive this report?',
+        ),
         content: Text(
-          'Archive "${item.title}"?\n\n'
-          'It will leave Explore. Your report, claims and private messages stay available in My Activity. You can restore it later.',
+          moderation
+              ? 'Remove "${item.title}" from Explore? The owner cannot restore it. Existing claims and private messages stay linked.'
+              : 'Archive "${item.title}"?\n\n'
+                    'It will leave Explore. Your report, claims and private messages stay available in My Activity. You can restore it later.',
         ),
         actions: [
           TextButton(
@@ -50,7 +76,7 @@ class ItemDetailsScreen extends StatelessWidget {
               backgroundColor: Theme.of(ctx).colorScheme.error,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Archive'),
+            child: Text(moderation ? 'Remove report' : 'Archive'),
           ),
         ],
       ),
@@ -62,18 +88,25 @@ class ItemDetailsScreen extends StatelessWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
     );
 
     try {
-      await itemService.archiveItem(item.id);
+      await itemService.archiveItem(item.id, moderation: moderation);
       if (context.mounted) {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop(); // dismiss loading dialog
         Navigator.of(context).pop(); // pop details screen back to feed
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Report for "${item.title}" archived.'),
+            content: Text(
+              moderation
+                  ? 'Report for "${item.title}" removed from Explore.'
+                  : 'Report for "${item.title}" archived.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -82,9 +115,11 @@ class ItemDetailsScreen extends StatelessWidget {
       if (context.mounted) {
         Navigator.of(context).pop(); // dismiss loading dialog
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Could not archive this report. Check your connection and try again.',
+              moderation
+                  ? 'Could not remove this report. Check your access and try again.'
+                  : 'Could not archive this report. Check your connection and try again.',
             ),
           ),
         );
@@ -94,6 +129,7 @@ class ItemDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final item = widget.item;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final itemService = ItemService();
@@ -174,83 +210,106 @@ class ItemDetailsScreen extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             actions: [
-              PopupMenuButton<String>(
-                tooltip: 'Report options',
-                onSelected: (action) async {
-                  switch (action) {
-                    case 'edit':
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => EditReportScreen(item: currentItem),
-                        ),
-                      );
-                    case 'flag':
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              ReportConcernScreen(itemId: currentItem.id),
-                        ),
-                      );
-                    case 'print':
-                      showItemFlyerDialog(context, currentItem);
-                    case 'copy':
-                      await Clipboard.setData(
-                        ClipboardData(
-                          text:
-                              'FindIt BSU [${currentItem.type.toUpperCase()}]\nItem: ${currentItem.title}\nCategory: ${currentItem.category}\nLocation: ${currentItem.location}\nDate: ${formatDateFull(currentItem.date)}\nDescription: ${currentItem.description}',
-                        ),
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Report details copied.'),
+              FutureBuilder<bool>(
+                key: ValueKey(_moderatorUid),
+                future: _moderatorAccess,
+                builder: (_, access) => PopupMenuButton<String>(
+                  tooltip: 'Report options',
+                  onSelected: (action) async {
+                    switch (action) {
+                      case 'edit':
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => EditReportScreen(item: currentItem),
                           ),
                         );
-                      }
-                    case 'restore':
-                      await itemService.archiveItem(
-                        currentItem.id,
-                        archived: false,
-                      );
-                    case 'delete':
-                      await _confirmArchiveItem(
-                        context,
-                        currentItem,
-                        itemService,
-                      );
-                  }
-                },
-                itemBuilder: (_) => [
-                  if (isOwner &&
-                      !currentItem.archived &&
-                      currentItem.status != 'returned')
+                      case 'flag':
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ReportConcernScreen(itemId: currentItem.id),
+                          ),
+                        );
+                      case 'print':
+                        showItemFlyerDialog(context, currentItem);
+                      case 'copy':
+                        await Clipboard.setData(
+                          ClipboardData(
+                            text:
+                                'FindIt BSU [${currentItem.type.toUpperCase()}]\nItem: ${currentItem.title}\nCategory: ${currentItem.category}\nLocation: ${currentItem.location}\nDate: ${formatDateFull(currentItem.date)}\nDescription: ${currentItem.description}',
+                          ),
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Report details copied.'),
+                            ),
+                          );
+                        }
+                      case 'restore':
+                        await itemService.archiveItem(
+                          currentItem.id,
+                          archived: false,
+                        );
+                      case 'remove':
+                        if (access.data == true && !currentItem.archived) {
+                          await _confirmArchiveItem(
+                            context,
+                            currentItem,
+                            itemService,
+                            moderation: true,
+                          );
+                        }
+                      case 'archive':
+                        await _confirmArchiveItem(
+                          context,
+                          currentItem,
+                          itemService,
+                        );
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    if (isOwner &&
+                        !currentItem.archived &&
+                        currentItem.status != 'returned')
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Text('Edit report'),
+                      ),
                     const PopupMenuItem(
-                      value: 'edit',
-                      child: Text('Edit report'),
+                      value: 'copy',
+                      child: Text('Copy item details'),
                     ),
-                  const PopupMenuItem(
-                    value: 'copy',
-                    child: Text('Copy item details'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'print',
-                    child: Text('Printable flyer'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'flag',
-                    child: Text('Report a concern'),
-                  ),
-                  if (isOwner && currentItem.archived && !currentItem.moderated)
                     const PopupMenuItem(
-                      value: 'restore',
-                      child: Text('Restore report'),
+                      value: 'print',
+                      child: Text('Printable flyer'),
                     ),
-                  if (isOwner && !currentItem.archived)
                     const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Archive report'),
+                      value: 'flag',
+                      child: Text('Report a concern'),
                     ),
-                ],
+                    if (isOwner &&
+                        currentItem.archived &&
+                        !currentItem.moderated)
+                      const PopupMenuItem(
+                        value: 'restore',
+                        child: Text('Restore report'),
+                      ),
+                    if (isOwner && !currentItem.archived)
+                      const PopupMenuItem(
+                        value: 'archive',
+                        child: Text('Archive report'),
+                      ),
+                    if (access.data == true && !currentItem.archived)
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Text(
+                          'Remove report',
+                          style: TextStyle(color: colorScheme.error),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -260,11 +319,13 @@ class ItemDetailsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (currentItem.archived) ...[
-                  const Card(
+                  Card(
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: Text(
-                        'Archived report • Hidden from Explore. Existing claims and messages remain available.',
+                        currentItem.moderated
+                            ? 'Removed by a campus moderator • Hidden from Explore. Existing claims and messages remain available.'
+                            : 'Archived report • Hidden from Explore. Existing claims and messages remain available.',
                       ),
                     ),
                   ),

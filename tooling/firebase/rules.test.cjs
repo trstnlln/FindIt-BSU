@@ -170,10 +170,17 @@ test('archiving preserves claim history, rejects new claims and blocks client de
  await assertFails(updateDoc(doc(db('other'),'items/wallet'),{archived:false}));
  await assertSucceeds(updateDoc(doc(finder,'items/wallet'),{archived:false}));
 });
-test('a moderated report cannot be restored by its owner',async()=>{
- const moderator=env.authenticatedContext('moderator',{email:email('moderator'),email_verified:true,moderator:true}).firestore();
- await assertSucceeds(updateDoc(doc(moderator,'items/wallet'),{archived:true,moderated:true}));
- await assertFails(updateDoc(doc(db('finder'),'items/wallet'),{archived:false,moderated:false}));
+test('only moderators can remove an unflagged report and the owner cannot restore it', async () => {
+  const finder = db('finder');
+  const removal = {archived: true, moderated: true, archivedAt: serverTimestamp()};
+  await assertFails(updateDoc(doc(finder, 'items/wallet'), removal));
+  await assertFails(updateDoc(doc(db('other'), 'items/wallet'), removal));
+  const moderator = env.authenticatedContext('moderator', {
+    email: email('moderator'), email_verified: true, moderator: true,
+  }).firestore();
+  await assertSucceeds(updateDoc(doc(moderator, 'items/wallet'), removal));
+  await assertFails(updateDoc(doc(finder, 'items/wallet'), {archived: false, moderated: false}));
+  await assertSucceeds(getDoc(doc(finder, 'claims/claim')));
 });
 test('activity receipts are private and cannot change another user’s inbox',async()=>{
  await assertSucceeds(setDoc(doc(db('student'),'users/student/activityReads/message-claim'),{version:'message-id',seenAt:serverTimestamp()}));
