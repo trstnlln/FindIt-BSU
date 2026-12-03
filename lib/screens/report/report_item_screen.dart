@@ -12,6 +12,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/item_provider.dart';
 import '../../utils/helpers.dart';
 import 'report_photo_field.dart';
+import 'report_photo_source.dart';
+import 'report_verification_fields.dart';
 
 /// Screen where users fill out a form to report a lost or found item.
 ///
@@ -207,86 +209,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     }
   }
 
-  /// Opens a bottom sheet to let the user choose camera or gallery.
-  void _showImageSourcePicker() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Text(
-                'Upload Item Photo',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Images are automatically compressed before upload',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.camera_alt_rounded,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                title: const Text('Take a photo'),
-                subtitle: const Text('Use camera to photograph item'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.photo_library_rounded,
-                    color: Theme.of(context).colorScheme.secondary,
-                  ),
-                ),
-                title: const Text('Choose from gallery'),
-                subtitle: const Text('Select an existing photo'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Future<void> _showImageSourcePicker() async {
+    final source = await chooseReportPhotoSource(context);
+    if (source != null && mounted) await _pickImage(source);
   }
 
   void _removeImage() {
@@ -457,7 +382,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                 if (_type == 'found') ...[
                   _buildCustodyDropdown(),
                   const SizedBox(height: 16),
-                  _buildVerificationQuestionField(colorScheme),
+                  VerificationQuestionField(
+                    controller: _verificationQuestionController,
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -473,7 +400,15 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                   onRemove: _removeImage,
                 ),
                 const SizedBox(height: 16),
-                if (_needsSecurity) _buildSecuritySection(colorScheme),
+                if (_needsSecurity)
+                  PrivateVerificationFields(
+                    amountController: _amountController,
+                    conditionController: _conditionController,
+                    q1Controller: _q1Controller,
+                    a1Controller: _a1Controller,
+                    q2Controller: _q2Controller,
+                    a2Controller: _a2Controller,
+                  ),
 
                 // ── Error Banner ────────────────────────────────────────
                 if (_errorMessage != null) ...[
@@ -621,49 +556,23 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
-  Widget _buildCategoryDropdown() {
-    return DropdownButtonFormField<String>(
-      initialValue: _category,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: 'Category',
-        prefixIcon: const Icon(Icons.category_outlined),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      items: itemCategories
-          .map((cat) => DropdownMenuItem(value: cat, child: Text(cat)))
-          .toList(),
-      onChanged: (value) => setState(() => _category = value),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a category.';
-        }
-        return null;
-      },
-    );
-  }
+  Widget _buildCategoryDropdown() => _reportDropdown(
+    value: _category,
+    label: 'Category',
+    icon: Icons.category_outlined,
+    options: itemCategories,
+    onChanged: (value) => setState(() => _category = value),
+    requiredMessage: 'Please select a category.',
+  );
 
-  Widget _buildLocationDropdown() {
-    return DropdownButtonFormField<String>(
-      initialValue: _campusLocation,
-      decoration: InputDecoration(
-        labelText: 'Campus location',
-        prefixIcon: const Icon(Icons.location_on_outlined),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      isExpanded: true,
-      items: campusLocations
-          .map((loc) => DropdownMenuItem(value: loc, child: Text(loc)))
-          .toList(),
-      onChanged: (value) => setState(() => _campusLocation = value),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a campus location.';
-        }
-        return null;
-      },
-    );
-  }
+  Widget _buildLocationDropdown() => _reportDropdown(
+    value: _campusLocation,
+    label: 'Campus location',
+    icon: Icons.location_on_outlined,
+    options: campusLocations,
+    onChanged: (value) => setState(() => _campusLocation = value),
+    requiredMessage: 'Please select a campus location.',
+  );
 
   Widget _buildSpecificLocationField() {
     return TextFormField(
@@ -678,77 +587,38 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
-  Widget _buildCustodyDropdown() {
+  Widget _buildCustodyDropdown() => _reportDropdown(
+    value: _custodyLocation,
+    label: 'Custody / Where did you turn it over? (Optional)',
+    icon: Icons.shield_outlined,
+    options: custodyLocations,
+    onChanged: (value) => setState(() => _custodyLocation = value),
+  );
+
+  Widget _reportDropdown({
+    required String? value,
+    required String label,
+    required IconData icon,
+    required List<String> options,
+    required ValueChanged<String?> onChanged,
+    String? requiredMessage,
+  }) {
     return DropdownButtonFormField<String>(
-      initialValue: _custodyLocation,
+      initialValue: value,
       decoration: InputDecoration(
-        labelText: 'Custody / Where did you turn it over? (Optional)',
-        prefixIcon: const Icon(Icons.shield_outlined),
+        labelText: label,
+        prefixIcon: Icon(icon),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
       isExpanded: true,
-      items: custodyLocations
-          .map((loc) => DropdownMenuItem(value: loc, child: Text(loc)))
-          .toList(),
-      onChanged: (value) => setState(() => _custodyLocation = value),
-    );
-  }
-
-  Widget _buildVerificationQuestionField(ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.amber.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade300),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.vpn_key_rounded,
-                size: 16,
-                color: Colors.amber.shade900,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Ownership verification (recommended)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.amber.shade900,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Ask something only the true owner would know to prevent fraudulent claims.',
-            style: TextStyle(fontSize: 11, color: Colors.brown.shade800),
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _verificationQuestionController,
-            decoration: InputDecoration(
-              hintText: 'e.g. What sticker/wallpaper/item inside the wallet?',
-              hintStyle: const TextStyle(fontSize: 12),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-            ),
-          ),
-        ],
-      ),
+      items: [
+        for (final option in options)
+          DropdownMenuItem(value: option, child: Text(option)),
+      ],
+      onChanged: onChanged,
+      validator: requiredMessage == null
+          ? null
+          : (value) => (value?.isEmpty ?? true) ? requiredMessage : null,
     );
   }
 
@@ -766,92 +636,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         ),
         child: Text(dateText, style: TextStyle(color: colorScheme.onSurface)),
       ),
-    );
-  }
-
-  /// Private fields shown only when reporting FOUND money / wallets.
-  Widget _buildSecuritySection(ColorScheme colorScheme) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.lock_outline_rounded,
-                size: 18,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Private verification details',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Only you can see the answers. Do not mention the amount in the '
-            'title, description, or photo. Please hand the item over at the '
-            'Security Office and check the claimer\'s school ID.',
-            style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 14),
-          _secureField(
-            _amountController,
-            'Exact amount / contents',
-            'e.g. 2 x P500, 1 x P100',
-          ),
-          const SizedBox(height: 12),
-          _secureField(
-            _conditionController,
-            'How was it found?',
-            'e.g. inside a brown envelope, folded',
-          ),
-          const SizedBox(height: 12),
-          _secureField(
-            _q1Controller,
-            'Question 1 for the claimer',
-            'e.g. How much money was it?',
-          ),
-          const SizedBox(height: 12),
-          _secureField(_a1Controller, 'Correct answer 1', 'Kept private'),
-          const SizedBox(height: 12),
-          _secureField(
-            _q2Controller,
-            'Question 2 for the claimer',
-            'e.g. What was it kept in?',
-          ),
-          const SizedBox(height: 12),
-          _secureField(_a2Controller, 'Correct answer 2', 'Kept private'),
-        ],
-      ),
-    );
-  }
-
-  Widget _secureField(
-    TextEditingController controller,
-    String label,
-    String hint,
-  ) {
-    return TextFormField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      validator: (value) =>
-          (value == null || value.trim().isEmpty) ? 'Required' : null,
     );
   }
 
