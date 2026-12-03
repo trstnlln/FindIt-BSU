@@ -349,142 +349,47 @@ class _ExploreFeedState extends State<ExploreFeed> {
                   },
                 ),
                 const SizedBox(width: 8),
-                // Category Filter Chip
-                FilterChip(
-                  avatar: Icon(
-                    Icons.category_outlined,
-                    size: 15,
-                    color: _selectedCategory != null
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  label: Text(
-                    _selectedCategory != null
-                        ? 'Cat: $_selectedCategory'
-                        : 'Category',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: _selectedCategory != null
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                  selected: _selectedCategory != null,
-                  onSelected: (_) => _showCategoryPicker(),
-                  showCheckmark: false,
-                  deleteIcon: _selectedCategory != null
-                      ? const Icon(Icons.close_rounded, size: 14)
-                      : null,
-                  onDeleted: _selectedCategory != null
-                      ? () => setState(() => _selectedCategory = null)
-                      : null,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                _ExploreFilterChip(
+                  icon: Icons.category_outlined,
+                  label: _selectedCategory == null
+                      ? 'Category'
+                      : 'Cat: $_selectedCategory',
+                  onOpen: _showCategoryPicker,
+                  onClear: _selectedCategory == null
+                      ? null
+                      : () => setState(() => _selectedCategory = null),
                 ),
-
                 const SizedBox(width: 8),
-
-                // Location Filter Chip
-                FilterChip(
-                  avatar: Icon(
-                    Icons.location_on_outlined,
-                    size: 15,
-                    color: _selectedLocation != null
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  label: Text(
-                    _selectedLocation != null
-                        ? 'Loc: $_selectedLocation'
-                        : 'Location',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: _selectedLocation != null
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                  selected: _selectedLocation != null,
-                  onSelected: (_) => _showLocationPicker(),
-                  showCheckmark: false,
-                  deleteIcon: _selectedLocation != null
-                      ? const Icon(Icons.close_rounded, size: 14)
-                      : null,
-                  onDeleted: _selectedLocation != null
-                      ? () => setState(() => _selectedLocation = null)
-                      : null,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                _ExploreFilterChip(
+                  icon: Icons.location_on_outlined,
+                  label: _selectedLocation == null
+                      ? 'Location'
+                      : 'Loc: $_selectedLocation',
+                  onOpen: _showLocationPicker,
+                  onClear: _selectedLocation == null
+                      ? null
+                      : () => setState(() => _selectedLocation = null),
                 ),
-
                 const SizedBox(width: 8),
-
-                // Status Filter Chip
-                FilterChip(
-                  avatar: Icon(
-                    Icons.flag_outlined,
-                    size: 15,
-                    color: _selectedStatus != null
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  label: Text(
-                    statusLabel != null ? 'Status: $statusLabel' : 'Status',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: _selectedStatus != null
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                  selected: _selectedStatus != null,
-                  onSelected: (_) => _showStatusPicker(),
-                  showCheckmark: false,
-                  deleteIcon: _selectedStatus != null
-                      ? const Icon(Icons.close_rounded, size: 14)
-                      : null,
-                  onDeleted: _selectedStatus != null
-                      ? () => setState(() => _selectedStatus = null)
-                      : null,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                _ExploreFilterChip(
+                  icon: Icons.flag_outlined,
+                  label: statusLabel == null
+                      ? 'Status'
+                      : 'Status: $statusLabel',
+                  onOpen: _showStatusPicker,
+                  onClear: _selectedStatus == null
+                      ? null
+                      : () => setState(() => _selectedStatus = null),
                 ),
-
                 const SizedBox(width: 8),
-
-                // Date Filter Chip
-                FilterChip(
-                  avatar: Icon(
-                    Icons.calendar_today_outlined,
-                    size: 14,
-                    color: _selectedDate != null
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  label: Text(
-                    dateLabel != null ? 'Date: $dateLabel' : 'Date',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: _selectedDate != null
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                  selected: _selectedDate != null,
-                  onSelected: (_) => _pickDate(),
-                  showCheckmark: false,
-                  deleteIcon: _selectedDate != null
-                      ? const Icon(Icons.close_rounded, size: 14)
-                      : null,
-                  onDeleted: _selectedDate != null
-                      ? () => setState(() => _selectedDate = null)
-                      : null,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                _ExploreFilterChip(
+                  icon: Icons.calendar_today_outlined,
+                  iconSize: 14,
+                  label: dateLabel == null ? 'Date' : 'Date: $dateLabel',
+                  onOpen: _pickDate,
+                  onClear: _selectedDate == null
+                      ? null
+                      : () => setState(() => _selectedDate = null),
                 ),
 
                 // Clear All Filters Chip (if active)
@@ -567,4 +472,46 @@ class _FeedTabs extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _FeedTabs oldDelegate) =>
       height != oldDelegate.height || child != oldDelegate.child;
+}
+
+class _ExploreFilterChip extends StatelessWidget {
+  const _ExploreFilterChip({
+    required this.icon,
+    required this.label,
+    required this.onOpen,
+    required this.onClear,
+    this.iconSize = 15,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onOpen;
+  final VoidCallback? onClear;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final selected = onClear != null;
+    return FilterChip(
+      avatar: Icon(
+        icon,
+        size: iconSize,
+        color: selected ? colors.primary : colors.onSurfaceVariant,
+      ),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      selected: selected,
+      onSelected: (_) => onOpen(),
+      showCheckmark: false,
+      deleteIcon: selected ? const Icon(Icons.close_rounded, size: 14) : null,
+      onDeleted: onClear,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    );
+  }
 }

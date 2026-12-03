@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../widgets/university_sign_in_button.dart';
+import '../../widgets/form_error_banner.dart';
+import 'recovery_guide.dart';
 import 'register_screen.dart';
 import '../../widgets/brand_logo.dart';
 
@@ -89,7 +91,8 @@ class _LoginScreenState extends State<LoginScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          error ?? 'If an account exists, a reset link has been sent. Check your email inbox.',
+          error ??
+              'If an account exists, a reset link has been sent. Check your email inbox.',
         ),
       ),
     );
@@ -243,8 +246,8 @@ class _LoginScreenState extends State<LoginScreen>
                                       if (_errorMessage != null) ...[
                                         Semantics(
                                           liveRegion: true,
-                                          child: _buildErrorBanner(
-                                            _errorMessage!,
+                                          child: FormErrorBanner(
+                                            message: _errorMessage!,
                                           ),
                                         ),
                                         const SizedBox(height: 16),
@@ -254,8 +257,9 @@ class _LoginScreenState extends State<LoginScreen>
                                           onPressed: isLoading
                                               ? null
                                               : () {
-                                                  FocusScope.of(context)
-                                                      .unfocus();
+                                                  FocusScope.of(
+                                                    context,
+                                                  ).unfocus();
                                                   setState(() {
                                                     _showEmailForm =
                                                         !_showEmailForm;
@@ -338,7 +342,7 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                         Padding(
                           padding: EdgeInsets.only(top: compact ? 20 : 24),
-                          child: _RecoveryGuide(compact: compact),
+                          child: RecoveryGuide(compact: compact),
                         ),
                       ],
                     ),
@@ -445,35 +449,6 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _buildErrorBanner(String message) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 18,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onErrorContainer,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildLoginButton(bool isLoading, ColorScheme colorScheme) {
     return FilledButton(
       onPressed: isLoading ? null : _submit,
@@ -499,139 +474,3 @@ class _LoginScreenState extends State<LoginScreen>
 }
 
 /// A short introduction to the recovery process before students sign in.
-class _RecoveryGuide extends StatelessWidget {
-  final bool compact;
-  const _RecoveryGuide({required this.compact});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: EdgeInsets.all(compact ? 16 : 20),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: .55),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'A little help goes a long way.',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: scheme.onPrimaryContainer),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Three steps to a happy reunion.',
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final stacked =
-                  constraints.maxWidth < 240 ||
-                  MediaQuery.textScalerOf(context).scale(12) > 18;
-              final steps = [
-                _step(
-                  context,
-                  Icons.search_rounded,
-                  'Find',
-                  'Browse reports',
-                  stacked,
-                ),
-                _step(
-                  context,
-                  Icons.verified_user_outlined,
-                  'Verify',
-                  'Show your proof',
-                  stacked,
-                ),
-                _step(
-                  context,
-                  Icons.handshake_outlined,
-                  'Reunite',
-                  'Meet on campus',
-                  stacked,
-                ),
-              ];
-              if (stacked) {
-                return Column(
-                  children: [
-                    for (var i = 0; i < steps.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 16),
-                      steps[i],
-                    ],
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < steps.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    Expanded(child: steps[i]),
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _step(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String description,
-    bool stacked,
-  ) {
-    final scheme = Theme.of(context).colorScheme;
-    final symbol = Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, size: 20, color: scheme.primary),
-    );
-    final text = Column(
-      crossAxisAlignment: stacked
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: scheme.onPrimaryContainer,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          description,
-          textAlign: stacked ? TextAlign.start : TextAlign.center,
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.4,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-    if (stacked) {
-      return Row(
-        children: [
-          symbol,
-          const SizedBox(width: 12),
-          Expanded(child: text),
-        ],
-      );
-    }
-    return Column(children: [symbol, const SizedBox(height: 8), text]);
-  }
-}

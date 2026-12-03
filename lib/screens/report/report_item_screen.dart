@@ -11,6 +11,8 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/item_provider.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/form_error_banner.dart';
+import 'report_item_fields.dart';
 import 'report_photo_field.dart';
 import 'report_photo_source.dart';
 import 'report_verification_fields.dart';
@@ -353,47 +355,35 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(_draftMessage!),
                   ),
-                _buildTypeToggle(colorScheme),
+                _buildTypeToggle(),
                 const SizedBox(height: 20),
 
-                // ── Title ───────────────────────────────────────────────
-                _sectionHeading('01', 'About the item'),
-                _buildTitleField(),
+                ReportItemFields(
+                  titleController: _titleController,
+                  descriptionController: _descriptionController,
+                  category: _category,
+                  onCategoryChanged: (value) =>
+                      setState(() => _category = value),
+                ),
                 const SizedBox(height: 16),
-
-                // ── Description ─────────────────────────────────────────
-                _buildDescriptionField(),
+                ReportLocationFields(
+                  location: _campusLocation,
+                  custodyLocation: _custodyLocation,
+                  isFound: _type == 'found',
+                  specificLocationController: _specificLocationController,
+                  verificationQuestionController:
+                      _verificationQuestionController,
+                  onLocationChanged: (value) =>
+                      setState(() => _campusLocation = value),
+                  onCustodyChanged: (value) =>
+                      setState(() => _custodyLocation = value),
+                ),
                 const SizedBox(height: 16),
-
-                // ── Category Dropdown ───────────────────────────────────
-                _buildCategoryDropdown(),
-                const SizedBox(height: 16),
-
-                // ── Campus Location Dropdown ────────────────────────────
-                _sectionHeading('02', 'Where and when'),
-                _buildLocationDropdown(),
-                const SizedBox(height: 16),
-
-                // ── Specific Room / Floor Field ─────────────────────────
-                _buildSpecificLocationField(),
-                const SizedBox(height: 16),
-
-                // ── Found Item Specials: Custody & Blind Verification Question
-                if (_type == 'found') ...[
-                  _buildCustodyDropdown(),
-                  const SizedBox(height: 16),
-                  VerificationQuestionField(
-                    controller: _verificationQuestionController,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // ── Date Picker ─────────────────────────────────────────
                 _buildDatePicker(colorScheme),
                 const SizedBox(height: 16),
 
                 // ── Photo Upload Section ────────────────────────────────
-                _sectionHeading('03', 'Help it stand out'),
+                const ReportSectionHeading('03', 'Help it stand out'),
                 ReportPhotoField(
                   previewBytes: _selectedImageBytes,
                   onChoose: _showImageSourcePicker,
@@ -412,7 +402,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
                 // ── Error Banner ────────────────────────────────────────
                 if (_errorMessage != null) ...[
-                  _buildErrorBanner(_errorMessage!),
+                  FormErrorBanner(message: _errorMessage!),
                   const SizedBox(height: 12),
                 ],
 
@@ -438,33 +428,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
-  Widget _sectionHeading(String number, String title) => Padding(
-    padding: const EdgeInsets.only(bottom: 16, top: 8),
-    child: Row(
-      children: [
-        Text(
-          number,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  // ─── Widget Helpers ─────────────────────────────────────────────────────
-
   /// Segmented button to toggle between "Lost" and "Found".
-  Widget _buildTypeToggle(ColorScheme colorScheme) {
+  Widget _buildTypeToggle() {
     return SegmentedButton<String>(
       direction:
           MediaQuery.sizeOf(context).width < 360 ||
@@ -502,126 +467,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
-  Widget _buildTitleField() {
-    return TextFormField(
-      maxLength: 120,
-      controller: _titleController,
-      textInputAction: TextInputAction.next,
-      textCapitalization: TextCapitalization.words,
-      decoration: InputDecoration(
-        labelText: 'Item title',
-        hintText: 'e.g. Blue Umbrella, Black Wallet, TI-84 Calculator',
-        prefixIcon: const Icon(Icons.title_rounded),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return 'Please enter a title for the item.';
-        }
-        if (value.trim().length < 3) {
-          return 'Title must be at least 3 characters.';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildDescriptionField() {
-    return TextFormField(
-      maxLength: 2000,
-      controller: _descriptionController,
-      textInputAction: TextInputAction.newline,
-      textCapitalization: TextCapitalization.sentences,
-      maxLines: 4,
-      decoration: InputDecoration(
-        labelText: 'Description',
-        hintText:
-            'Color, brand, distinguishing marks, sticker, case details...',
-        alignLabelWithHint: true,
-        prefixIcon: const Padding(
-          padding: EdgeInsets.only(bottom: 60),
-          child: Icon(Icons.description_outlined),
-        ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return 'Please describe the item.';
-        }
-        if (value.trim().length < 10) {
-          return 'Description must be at least 10 characters.';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildCategoryDropdown() => _reportDropdown(
-    value: _category,
-    label: 'Category',
-    icon: Icons.category_outlined,
-    options: itemCategories,
-    onChanged: (value) => setState(() => _category = value),
-    requiredMessage: 'Please select a category.',
-  );
-
-  Widget _buildLocationDropdown() => _reportDropdown(
-    value: _campusLocation,
-    label: 'Campus location',
-    icon: Icons.location_on_outlined,
-    options: campusLocations,
-    onChanged: (value) => setState(() => _campusLocation = value),
-    requiredMessage: 'Please select a campus location.',
-  );
-
-  Widget _buildSpecificLocationField() {
-    return TextFormField(
-      controller: _specificLocationController,
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: 'Floor / Room / Area (Optional)',
-        hintText: 'e.g. 3rd Floor Rm 304, Drafting Table 4, Canteen Table #5',
-        prefixIcon: const Icon(Icons.meeting_room_outlined),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
-
-  Widget _buildCustodyDropdown() => _reportDropdown(
-    value: _custodyLocation,
-    label: 'Custody / Where did you turn it over? (Optional)',
-    icon: Icons.shield_outlined,
-    options: custodyLocations,
-    onChanged: (value) => setState(() => _custodyLocation = value),
-  );
-
-  Widget _reportDropdown({
-    required String? value,
-    required String label,
-    required IconData icon,
-    required List<String> options,
-    required ValueChanged<String?> onChanged,
-    String? requiredMessage,
-  }) {
-    return DropdownButtonFormField<String>(
-      initialValue: value,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      isExpanded: true,
-      items: [
-        for (final option in options)
-          DropdownMenuItem(value: option, child: Text(option)),
-      ],
-      onChanged: onChanged,
-      validator: requiredMessage == null
-          ? null
-          : (value) => (value?.isEmpty ?? true) ? requiredMessage : null,
-    );
-  }
-
   Widget _buildDatePicker(ColorScheme colorScheme) {
     final dateText = '${_date.month}/${_date.day}/${_date.year}';
 
@@ -635,35 +480,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Text(dateText, style: TextStyle(color: colorScheme.onSurface)),
-      ),
-    );
-  }
-
-  Widget _buildErrorBanner(String message) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 18,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onErrorContainer,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
