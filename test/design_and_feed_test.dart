@@ -114,7 +114,7 @@ void main() {
   );
 
   testWidgets(
-    'Explore shows red filter labels without duplicate category shortcuts',
+    'Explore shows red pill filters in one horizontally scrollable row',
     (tester) async {
       tester.view.physicalSize = const Size(390, 700);
       tester.view.devicePixelRatio = 1;
@@ -146,9 +146,8 @@ void main() {
       );
       await tester.pumpWidget(searchHeader(1));
       final rowTop = tester.getTopLeft(find.text('Location')).dy;
-      for (final label in ['Location', 'Category', 'Status', 'Date']) {
+      for (final label in ['Location', 'Category', 'Status: Open', 'Date']) {
         expect(tester.getTopLeft(find.text(label)).dy, rowTop);
-        expect(tester.getRect(find.text(label)).right, lessThan(390));
         final text = tester.widget<Text>(find.text(label));
         expect(text.style?.color, AppTheme.light.colorScheme.primary);
       }
@@ -159,11 +158,16 @@ void main() {
       expect(categoryOpened, isTrue);
       tester.view.physicalSize = const Size(320, 700);
       await tester.pumpWidget(searchHeader(1.8));
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(-260, 0),
-      );
-      await tester.pumpAndSettle();
+      expect(find.text('Date').hitTestable(), findsNothing);
+      final row = find.byKey(const PageStorageKey('explore-filter-row'));
+      for (var i = 0; i < 2; i++) {
+        final swipe = await tester.startGesture(tester.getCenter(row));
+        await swipe.moveBy(const Offset(-24, 0));
+        await swipe.moveBy(const Offset(-240, 0));
+        await swipe.moveBy(const Offset(-240, 0));
+        await swipe.up();
+        await tester.pumpAndSettle();
+      }
       expect(find.text('Date').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
