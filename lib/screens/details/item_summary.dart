@@ -67,10 +67,9 @@ class ItemSummary extends StatelessWidget {
       children: [
         // ── Hero Header Card ───────────────────────────────────────
         Card(
-          elevation: 0,
-          color: colorScheme.surfaceContainerLow,
+          color: colorScheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
@@ -81,72 +80,77 @@ class ItemSummary extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Badges Row (Type + Status)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isLost
-                            ? Colors.red.shade50
-                            : Colors.teal.shade50,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isLost
-                              ? Colors.red.shade200
-                              : Colors.teal.shade200,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isLost
-                                ? Icons.search_rounded
-                                : Icons.inventory_2_outlined,
-                            size: 16,
+                        decoration: BoxDecoration(
+                          color: isLost
+                              ? Colors.red.shade50
+                              : Colors.teal.shade50,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
                             color: isLost
-                                ? Colors.red.shade800
-                                : Colors.teal.shade800,
+                                ? Colors.red.shade200
+                                : Colors.teal.shade200,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            isLost ? 'LOST ITEM' : 'FOUND ITEM',
-                            style: TextStyle(
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isLost
+                                  ? Icons.search_rounded
+                                  : Icons.inventory_2_outlined,
+                              size: 16,
                               color: isLost
                                   ? Colors.red.shade800
                                   : Colors.teal.shade800,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              letterSpacing: 0.5,
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        item.status.toUpperCase(),
-                        style: TextStyle(
-                          color: statusColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                          letterSpacing: 0.5,
+                            const SizedBox(width: 6),
+                            Text(
+                              isLost ? 'LOST ITEM' : 'FOUND ITEM',
+                              style: TextStyle(
+                                color: isLost
+                                    ? Colors.red.shade800
+                                    : Colors.teal.shade800,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Text(
+                          item.status.toUpperCase(),
+                          style: TextStyle(
+                            color: statusColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
 
@@ -154,6 +158,7 @@ class ItemSummary extends StatelessWidget {
                 Text(
                   item.title,
                   style: theme.textTheme.headlineSmall?.copyWith(
+                    fontSize: 30,
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onSurface,
                   ),
@@ -230,7 +235,7 @@ class ItemSummary extends StatelessWidget {
             elevation: 0,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
               side: BorderSide(
                 color: colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
@@ -242,7 +247,7 @@ class ItemSummary extends StatelessWidget {
                 children: [
                   CachedImage(
                     imageUrl: item.photoUrl,
-                    height: 240,
+                    height: 245,
                     width: double.infinity,
                     borderRadius: 20,
                     fit: BoxFit.cover,
@@ -286,10 +291,9 @@ class ItemSummary extends StatelessWidget {
 
         // ── Information Key Details Card ───────────────────────────
         Card(
-          elevation: 0,
-          color: colorScheme.surfaceContainerLow,
+          color: colorScheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
@@ -316,10 +320,9 @@ class ItemSummary extends StatelessWidget {
 
         // ── Description Card ───────────────────────────────────────
         Card(
-          elevation: 0,
-          color: colorScheme.surfaceContainerLow,
+          color: colorScheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
@@ -374,10 +377,10 @@ class ItemSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 43,
+          height: 43,
           decoration: BoxDecoration(
-            color: colorScheme.primary.withValues(alpha: 0.08),
+            color: colorScheme.primaryContainer,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, size: 22, color: colorScheme.primary),

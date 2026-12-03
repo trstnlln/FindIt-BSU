@@ -5,10 +5,12 @@ import '../../models/item_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/community_service.dart';
 import '../../services/item_service.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/alerts_bell.dart';
 import '../../widgets/campus_header.dart';
 import '../../widgets/campus_report_feed.dart';
+import '../../widgets/campus_surfaces.dart';
 
 class ExploreFeed extends StatefulWidget {
   const ExploreFeed({super.key});
@@ -198,7 +200,7 @@ class _ExploreFeedState extends State<ExploreFeed> {
           SliverAppBar(
             pinned: true,
             toolbarHeight:
-                72 + (MediaQuery.textScalerOf(context).scale(18) - 18) * 2,
+                68 + (MediaQuery.textScalerOf(context).scale(18) - 18) * 2,
             title: CampusAppBarTitle(name: user?.name),
             actions: const [AlertsBell(), SizedBox(width: 12)],
           ),
@@ -207,22 +209,10 @@ class _ExploreFeedState extends State<ExploreFeed> {
           SliverPersistentHeader(
             pinned: true,
             delegate: _FeedTabs(
-              height: 56 + (MediaQuery.textScalerOf(context).scale(14) - 14),
+              height: CampusTabs.heightOf(context) + 10,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                child: TabBar(
-                  dividerHeight: 0,
-                  indicator: BoxDecoration(
-                    color: colorScheme.primary,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  labelColor: colorScheme.onPrimary,
-                  unselectedLabelColor: colorScheme.onSurfaceVariant,
-                  tabs: const [
-                    Tab(text: 'Lost Items'),
-                    Tab(text: 'Found Items'),
-                  ],
-                ),
+                child: const CampusTabs(labels: ['Lost Items', 'Found Items']),
               ),
             ),
           ),
@@ -284,28 +274,31 @@ class _ExploreFeedState extends State<ExploreFeed> {
                 color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
               ),
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_searchQuery.isNotEmpty)
+                    IconButton(
                       icon: const Icon(Icons.clear_rounded, size: 18),
                       tooltip: 'Clear search',
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
                       },
-                    )
-                  : null,
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.filter_list_rounded),
+                    tooltip: 'Filter by category',
+                    onPressed: _showCategoryPicker,
+                  ),
+                ],
+              ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 10,
               ),
               filled: true,
-              fillColor: colorScheme.surfaceContainerHighest.withValues(
-                alpha: 0.45,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
+              fillColor: AppTheme.rose.withValues(alpha: .55),
             ),
           ),
 
@@ -316,6 +309,92 @@ class _ExploreFeedState extends State<ExploreFeed> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                ChoiceChip(
+                  label: const Text('All'),
+                  selected: !_hasActiveFilters,
+                  showCheckmark: false,
+                  onSelected: (_) => _resetFilters(),
+                  shape: const StadiumBorder(),
+                  side: BorderSide.none,
+                  backgroundColor: AppTheme.tabTrack,
+                  selectedColor: colorScheme.primary,
+                  labelStyle: TextStyle(
+                    color: _hasActiveFilters
+                        ? colorScheme.primary
+                        : colorScheme.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                for (final (category, label) in const [
+                  ('Bags / Wallets', 'Bags'),
+                  ('Electronics', 'Electronics'),
+                  ('ID / Cards', 'IDs/Cards'),
+                ]) ...[
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _selectedCategory == category,
+                    showCheckmark: false,
+                    onSelected: (selected) => setState(
+                      () => _selectedCategory = selected ? category : null,
+                    ),
+                    shape: const StadiumBorder(),
+                    side: BorderSide.none,
+                    backgroundColor: AppTheme.tabTrack,
+                    selectedColor: colorScheme.primary,
+                    labelStyle: TextStyle(
+                      color: _selectedCategory == category
+                          ? colorScheme.onPrimary
+                          : colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 8),
+                _ExploreFilterChip(
+                  icon: Icons.location_on_outlined,
+                  label: _selectedLocation == null
+                      ? 'Location'
+                      : 'Loc: $_selectedLocation',
+                  onOpen: _showLocationPicker,
+                  onClear: _selectedLocation == null
+                      ? null
+                      : () => setState(() => _selectedLocation = null),
+                ),
+                const SizedBox(width: 8),
+                _ExploreFilterChip(
+                  icon: Icons.category_outlined,
+                  label: _selectedCategory == null
+                      ? 'Category'
+                      : 'Cat: $_selectedCategory',
+                  onOpen: _showCategoryPicker,
+                  onClear: _selectedCategory == null
+                      ? null
+                      : () => setState(() => _selectedCategory = null),
+                ),
+                const SizedBox(width: 8),
+                _ExploreFilterChip(
+                  icon: Icons.flag_outlined,
+                  label: statusLabel == null
+                      ? 'Status'
+                      : 'Status: $statusLabel',
+                  onOpen: _showStatusPicker,
+                  onClear: _selectedStatus == null
+                      ? null
+                      : () => setState(() => _selectedStatus = null),
+                ),
+                const SizedBox(width: 8),
+                _ExploreFilterChip(
+                  icon: Icons.calendar_today_outlined,
+                  iconSize: 14,
+                  label: dateLabel == null ? 'Date' : 'Date: $dateLabel',
+                  onOpen: _pickDate,
+                  onClear: _selectedDate == null
+                      ? null
+                      : () => setState(() => _selectedDate = null),
+                ),
+
+                const SizedBox(width: 8),
                 ActionChip(
                   avatar: const Icon(Icons.bookmark_add_outlined, size: 18),
                   label: const Text('Save search'),
@@ -349,49 +428,6 @@ class _ExploreFeedState extends State<ExploreFeed> {
                   },
                 ),
                 const SizedBox(width: 8),
-                _ExploreFilterChip(
-                  icon: Icons.category_outlined,
-                  label: _selectedCategory == null
-                      ? 'Category'
-                      : 'Cat: $_selectedCategory',
-                  onOpen: _showCategoryPicker,
-                  onClear: _selectedCategory == null
-                      ? null
-                      : () => setState(() => _selectedCategory = null),
-                ),
-                const SizedBox(width: 8),
-                _ExploreFilterChip(
-                  icon: Icons.location_on_outlined,
-                  label: _selectedLocation == null
-                      ? 'Location'
-                      : 'Loc: $_selectedLocation',
-                  onOpen: _showLocationPicker,
-                  onClear: _selectedLocation == null
-                      ? null
-                      : () => setState(() => _selectedLocation = null),
-                ),
-                const SizedBox(width: 8),
-                _ExploreFilterChip(
-                  icon: Icons.flag_outlined,
-                  label: statusLabel == null
-                      ? 'Status'
-                      : 'Status: $statusLabel',
-                  onOpen: _showStatusPicker,
-                  onClear: _selectedStatus == null
-                      ? null
-                      : () => setState(() => _selectedStatus = null),
-                ),
-                const SizedBox(width: 8),
-                _ExploreFilterChip(
-                  icon: Icons.calendar_today_outlined,
-                  iconSize: 14,
-                  label: dateLabel == null ? 'Date' : 'Date: $dateLabel',
-                  onOpen: _pickDate,
-                  onClear: _selectedDate == null
-                      ? null
-                      : () => setState(() => _selectedDate = null),
-                ),
-
                 // Clear All Filters Chip (if active)
                 if (_hasActiveFilters) ...[
                   const SizedBox(width: 8),
@@ -511,7 +547,9 @@ class _ExploreFilterChip extends StatelessWidget {
       showCheckmark: false,
       deleteIcon: selected ? const Icon(Icons.close_rounded, size: 14) : null,
       onDeleted: onClear,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: const StadiumBorder(),
+      side: BorderSide.none,
+      backgroundColor: AppTheme.tabTrack,
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../widgets/form_error_banner.dart';
 import 'recovery_guide.dart';
 import 'register_screen.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/campus_surfaces.dart';
 
 /// University Google sign-in with an optional email/password fallback.
 class LoginScreen extends StatefulWidget {
@@ -40,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen>
     );
     _fadeIn = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _slideUp = Tween<Offset>(
-      begin: const Offset(0, 0.15),
+      begin: const Offset(0, 0.025),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _animController.forward();
@@ -139,212 +140,248 @@ class _LoginScreenState extends State<LoginScreen>
     final compact =
         MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.sizeOf(context).height < 760;
-    final verticalPadding = compact ? 20.0 : 32.0;
+    final verticalPadding = compact ? 20.0 : 38.0;
+    final motionDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, viewport) => SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: verticalPadding,
-            ),
-            child: FadeTransition(
-              opacity: _fadeIn,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 480,
-                    minHeight: (viewport.maxHeight - verticalPadding * 2).clamp(
-                      0.0,
-                      double.infinity,
+      body: CampusGlow(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, viewport) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: verticalPadding,
+              ),
+              child: FadeTransition(
+                opacity: _fadeIn,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 480,
+                      minHeight: (viewport.maxHeight - verticalPadding * 2)
+                          .clamp(0.0, double.infinity),
                     ),
-                  ),
-                  child: SlideTransition(
-                    position: _slideUp,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(height: compact ? 0 : 12),
+                    child: SlideTransition(
+                      position: _slideUp,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(height: compact ? 0 : 12),
 
-                            // ── Logo & Branding ──────────────────────────────────
-                            _buildLogo(colorScheme, compact: compact),
-                            SizedBox(height: compact ? 20 : 24),
-                            Text(
-                              'Lost things.',
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontSize: 32,
-                                height: 1.12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.2,
+                              // ── Logo & Branding ──────────────────────────────────
+                              _buildLogo(colorScheme, compact: compact),
+                              SizedBox(height: compact ? 20 : 24),
+                              Text(
+                                'Lost things.',
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontSize: compact ? 32 : 35,
+                                  height: 1.12,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1.2,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'Found together.',
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontSize: 32,
-                                height: 1.12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.2,
-                                color: colorScheme.primary,
+                              Text(
+                                'Found together.',
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontSize: compact ? 32 : 35,
+                                  height: 1.12,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1.2,
+                                  color: colorScheme.primary,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Your campus community for finding what matters.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
+                              const SizedBox(height: 12),
+                              Text(
+                                'Your campus community for finding what matters.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: compact ? 20 : 28),
+                              SizedBox(height: compact ? 20 : 28),
 
-                            // ── Form Card ────────────────────────────────────────
-                            Card(
-                              elevation: 0,
-                              color: Colors.white,
-                              child: Padding(
-                                padding: EdgeInsets.all(compact ? 18 : 20),
-                                child: Form(
-                                  key: _formKey,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        'Welcome, Spartan.',
-                                        style: theme.textTheme.titleLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                              color: colorScheme.onSurface,
-                                            ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Use your university account or an approved staff account.',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                            ),
-                                      ),
-                                      SizedBox(height: compact ? 16 : 24),
-
-                                      UniversitySignInButton(
-                                        primary: true,
-                                        isLoading: isLoading,
-                                        onPressed: isLoading
-                                            ? null
-                                            : _continueWithUniversityAccount,
-                                      ),
-                                      SizedBox(height: compact ? 8 : 20),
-                                      if (_errorMessage != null) ...[
-                                        Semantics(
-                                          liveRegion: true,
-                                          child: FormErrorBanner(
-                                            message: _errorMessage!,
-                                          ),
+                              // ── Form Card ────────────────────────────────────────
+                              Card(
+                                elevation: 6,
+                                color: Colors.white,
+                                child: Padding(
+                                  padding: EdgeInsets.all(compact ? 18 : 20),
+                                  child: Form(
+                                    key: _formKey,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(
+                                          'Welcome, Spartan.',
+                                          style: theme.textTheme.titleLarge
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                color: colorScheme.onSurface,
+                                              ),
                                         ),
-                                        const SizedBox(height: 16),
-                                      ],
-                                      if (UniversitySignInButton.isSupported)
-                                        TextButton(
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Use your university account or an approved staff account.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                        SizedBox(height: compact ? 16 : 24),
+
+                                        UniversitySignInButton(
+                                          primary: true,
+                                          isLoading: isLoading,
                                           onPressed: isLoading
                                               ? null
-                                              : () {
-                                                  FocusScope.of(
-                                                    context,
-                                                  ).unfocus();
-                                                  setState(() {
-                                                    _showEmailForm =
-                                                        !_showEmailForm;
-                                                    _errorMessage = null;
-                                                  });
-                                                },
-                                          child: Text(
-                                            _showEmailForm
-                                                ? 'Use university Google instead'
-                                                : 'Sign in with email instead',
-                                          ),
+                                              : _continueWithUniversityAccount,
                                         ),
-                                      if (_showEmailForm) ...[
-                                        const SizedBox(height: 20),
-                                        Text(
-                                          'Use your FindIt-BSU password, not your Google password.',
-                                          style: theme.textTheme.bodySmall,
-                                        ),
-                                        const SizedBox(height: 16),
-
-                                        // Email field
-                                        _buildEmailField(colorScheme),
-                                        const SizedBox(height: 16),
-
-                                        // Password field
-                                        _buildPasswordField(colorScheme),
-                                        const SizedBox(height: 12),
-
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: TextButton(
-                                            onPressed: isLoading
-                                                ? null
-                                                : _resetPassword,
-                                            child: const Text(
-                                              'Forgot password?',
+                                        SizedBox(height: compact ? 8 : 20),
+                                        if (_errorMessage != null) ...[
+                                          Semantics(
+                                            liveRegion: true,
+                                            child: FormErrorBanner(
+                                              message: _errorMessage!,
                                             ),
                                           ),
-                                        ),
-                                        // Login button
-                                        _buildLoginButton(
-                                          isLoading,
-                                          colorScheme,
+                                          const SizedBox(height: 16),
+                                        ],
+                                        if (UniversitySignInButton.isSupported)
+                                          OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor:
+                                                  colorScheme.primary,
+                                              side: BorderSide(
+                                                color: colorScheme.primary,
+                                              ),
+                                              shape: const StadiumBorder(),
+                                              minimumSize: const Size(48, 46),
+                                            ),
+                                            onPressed: isLoading
+                                                ? null
+                                                : () {
+                                                    FocusScope.of(
+                                                      context,
+                                                    ).unfocus();
+                                                    setState(() {
+                                                      _showEmailForm =
+                                                          !_showEmailForm;
+                                                      _errorMessage = null;
+                                                    });
+                                                  },
+                                            child: Text(
+                                              _showEmailForm
+                                                  ? 'Use university Google instead'
+                                                  : 'Sign in with email instead',
+                                            ),
+                                          ),
+                                        AnimatedSize(
+                                          duration: motionDuration,
+                                          curve: Curves.easeOutCubic,
+                                          alignment: Alignment.topCenter,
+                                          child: _showEmailForm
+                                              ? Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    const SizedBox(height: 20),
+                                                    Text(
+                                                      'Use your FindIt-BSU password, not your Google password.',
+                                                      style: theme
+                                                          .textTheme
+                                                          .bodySmall,
+                                                    ),
+                                                    const SizedBox(height: 16),
+
+                                                    // Email field
+                                                    _buildEmailField(
+                                                      colorScheme,
+                                                    ),
+                                                    const SizedBox(height: 16),
+
+                                                    // Password field
+                                                    _buildPasswordField(
+                                                      colorScheme,
+                                                    ),
+                                                    const SizedBox(height: 12),
+
+                                                    Align(
+                                                      alignment:
+                                                          Alignment.centerRight,
+                                                      child: TextButton(
+                                                        onPressed: isLoading
+                                                            ? null
+                                                            : _resetPassword,
+                                                        child: const Text(
+                                                          'Forgot password?',
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    // Login button
+                                                    _buildLoginButton(
+                                                      isLoading,
+                                                      colorScheme,
+                                                    ),
+                                                  ],
+                                                )
+                                              : const SizedBox(
+                                                  width: double.infinity,
+                                                ),
                                         ),
                                       ],
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
 
-                            if (_showEmailForm) const SizedBox(height: 20),
+                              if (_showEmailForm) const SizedBox(height: 20),
 
-                            if (_showEmailForm)
-                              // ── Register Link ────────────────────────────────────
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    "Don't have an account? ",
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: isLoading ? null : _goToRegister,
-                                    child: Text(
-                                      'Register',
+                              if (_showEmailForm)
+                                // ── Register Link ────────────────────────────────────
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      "Don't have an account? ",
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(
-                                            color: colorScheme.primary,
-                                            fontWeight: FontWeight.bold,
+                                            color: colorScheme.onSurfaceVariant,
                                           ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(top: compact ? 20 : 24),
-                          child: RecoveryGuide(compact: compact),
-                        ),
-                      ],
+                                    TextButton(
+                                      onPressed: isLoading
+                                          ? null
+                                          : _goToRegister,
+                                      child: Text(
+                                        'Register',
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: colorScheme.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                          Padding(
+                            padding: EdgeInsets.only(top: compact ? 24 : 34),
+                            child: RecoveryGuide(compact: compact),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -361,7 +398,7 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildLogo(ColorScheme colorScheme, {required bool compact}) {
     return Row(
       children: [
-        BrandLogo(size: compact ? 48 : 52),
+        BrandLogo(size: compact ? 48 : 54),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

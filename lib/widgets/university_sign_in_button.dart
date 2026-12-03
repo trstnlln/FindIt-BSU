@@ -32,12 +32,26 @@ class UniversitySignInButton extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : const Icon(Icons.school_outlined, size: 22);
+        : const ExcludeSemantics(
+            child: Text(
+              'G',
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
+            ),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (primary)
-          FilledButton.icon(onPressed: onPressed, icon: icon, label: label)
+          FilledButton.icon(
+            onPressed: onPressed,
+            icon: icon,
+            label: label,
+            style: FilledButton.styleFrom(shape: const StadiumBorder()),
+          )
         else
           OutlinedButton.icon(onPressed: onPressed, icon: icon, label: label),
         const SizedBox(height: 8),

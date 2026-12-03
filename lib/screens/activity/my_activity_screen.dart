@@ -8,6 +8,8 @@ import '../../providers/activity_provider.dart';
 import '../../services/item_service.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/claim_journey.dart';
+import '../../widgets/campus_surfaces.dart';
+import '../../widgets/status_chip.dart';
 import '../../widgets/empty_state_view.dart';
 import '../claims/conversation_screen.dart';
 import '../claims/item_claims_screen.dart';
@@ -120,6 +122,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My Activity'),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          flexibleSpace: const CampusGlow(child: SizedBox.expand()),
           actions: [
             IconButton(
               tooltip: 'Refresh activity',
@@ -127,11 +131,12 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'My Reports'),
-              Tab(text: 'My Claims'),
-            ],
+          bottom: PreferredSize(
+            preferredSize: Size.fromHeight(CampusTabs.heightOf(context) + 8),
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(16, 2, 16, 6),
+              child: CampusTabs(labels: ['My Reports', 'My Claims']),
+            ),
           ),
         ),
         body: Column(
@@ -141,14 +146,20 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Items needing your attention appear first.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Center(
+                    child: Text(
+                      'Items needing your attention appear first.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   FilterChip(
                     label: const Text('Needs attention'),
                     selected: _attentionOnly,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     onSelected: (value) =>
                         setState(() => _attentionOnly = value),
                   ),
@@ -204,7 +215,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                 title: _attentionOnly
                                     ? 'No claims need attention'
                                     : 'No claims yet',
-                                subtitle: 'Your ownership requests and their next steps appear here.',
+                                subtitle:
+                                    'Your ownership requests and their next steps appear here.',
                               )
                             : ListView.separated(
                                 padding: const EdgeInsets.all(16),
@@ -245,22 +257,15 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               spacing: 8,
               runSpacing: 4,
               children: [
-                Text(
-                  item.type.toUpperCase(),
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                  ),
-                ),
-                Text(
-                  item.archived ? 'ARCHIVED' : item.status.toUpperCase(),
-                  style: Theme.of(context).textTheme.bodySmall,
+                StatusChip(status: item.type),
+                StatusChip(
+                  status: item.archived ? 'archived' : item.status,
+                  emphasized: !item.archived && item.status == 'open',
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(item.title, style: Theme.of(context).textTheme.titleMedium),
+            Text(item.title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
               item.archived

@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
+import '../../widgets/campus_motion.dart';
+
 class ReportPhotoField extends StatelessWidget {
   const ReportPhotoField({
     super.key,
@@ -20,64 +23,66 @@ class ReportPhotoField extends StatelessWidget {
     final bytes = previewBytes;
     if (bytes != null) {
       // Image is selected — show preview card with remove & replace actions
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Item Photo',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: onChoose,
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text('Change'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Stack(
-            children: [
-              Container(
-                height: 180,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+      return CampusEntrance(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Item Photo',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
                   ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.memory(bytes, fit: BoxFit.cover),
+                TextButton.icon(
+                  onPressed: onChoose,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Change'),
                 ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: Colors.black54,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 20,
+              ],
+            ),
+            const SizedBox(height: 6),
+            Stack(
+              children: [
+                Container(
+                  height: 180,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.5),
                     ),
-                    tooltip: 'Remove photo',
-                    onPressed: onRemove,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.memory(bytes, fit: BoxFit.cover),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      tooltip: 'Remove photo',
+                      onPressed: onRemove,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       );
     }
 
@@ -85,48 +90,77 @@ class ReportPhotoField extends StatelessWidget {
     return InkWell(
       onTap: onChoose,
       borderRadius: BorderRadius.circular(14),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 110),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: colorScheme.outlineVariant,
-            style: BorderStyle.solid,
+      child: CustomPaint(
+        foregroundPainter: _PhotoOutline(colorScheme.primary),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 110),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: AppTheme.rose,
           ),
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.add_a_photo_outlined,
-                size: 32,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Add Photo (Optional)',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.add_a_photo_outlined,
+                  size: 32,
                   color: colorScheme.primary,
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Photos help others identify your item faster',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: colorScheme.onSurfaceVariant,
+                const SizedBox(height: 6),
+                Text(
+                  'Add Photo (Optional)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: colorScheme.primary,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  'Photos help others identify your item faster',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _PhotoOutline extends CustomPainter {
+  const _PhotoOutline(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(1),
+          const Radius.circular(14),
+        ),
+      );
+    final pen = Paint()
+      ..color = color
+      ..strokeWidth = 1.4
+      ..style = PaintingStyle.stroke;
+    for (final metric in outline.computeMetrics()) {
+      for (double start = 0; start < metric.length; start += 10) {
+        canvas.drawPath(metric.extractPath(start, start + 5.5), pen);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PhotoOutline oldDelegate) => color != oldDelegate.color;
 }

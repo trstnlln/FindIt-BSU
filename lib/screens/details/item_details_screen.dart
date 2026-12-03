@@ -10,6 +10,8 @@ import '../../utils/helpers.dart';
 import '../report/edit_report_screen.dart';
 import '../community/report_concern_screen.dart';
 import '../../widgets/pickup_details.dart';
+import '../../widgets/campus_surfaces.dart';
+import '../../widgets/campus_motion.dart';
 
 import 'claimant_panel.dart';
 import 'item_flyer_dialog.dart';
@@ -162,6 +164,9 @@ class ItemDetailsScreen extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            flexibleSpace: const CampusGlow(child: SizedBox.expand()),
+            toolbarHeight: 64,
             title: Text(
               isLost ? 'Lost Item Details' : 'Found Item Details',
               maxLines: 1,
@@ -265,7 +270,7 @@ class ItemDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                 ],
-                ItemSummary(item: currentItem),
+                CampusEntrance(child: ItemSummary(item: currentItem)),
                 const SizedBox(height: 16),
                 PickupDetails(item: currentItem),
                 const SizedBox(height: 16),

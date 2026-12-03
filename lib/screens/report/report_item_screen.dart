@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/item_provider.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/form_error_banner.dart';
+import '../../widgets/campus_motion.dart';
 import 'report_item_fields.dart';
 import 'report_photo_field.dart';
 import 'report_photo_source.dart';
@@ -326,7 +327,12 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     final isLoading = reportState.isLoading;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Report an Item')),
+      backgroundColor: const Color(0xFFF6F4F0),
+      appBar: AppBar(
+        title: const Text('Report an Item'),
+        toolbarHeight: 64,
+        backgroundColor: const Color(0xFFF6F4F0),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: AbsorbPointer(
@@ -391,13 +397,15 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (_needsSecurity)
-                  PrivateVerificationFields(
-                    amountController: _amountController,
-                    conditionController: _conditionController,
-                    q1Controller: _q1Controller,
-                    a1Controller: _a1Controller,
-                    q2Controller: _q2Controller,
-                    a2Controller: _a2Controller,
+                  CampusEntrance(
+                    child: PrivateVerificationFields(
+                      amountController: _amountController,
+                      conditionController: _conditionController,
+                      q1Controller: _q1Controller,
+                      a1Controller: _a1Controller,
+                      q2Controller: _q2Controller,
+                      a2Controller: _a2Controller,
+                    ),
                   ),
 
                 // ── Error Banner ────────────────────────────────────────
@@ -489,7 +497,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       onPressed: isLoading ? null : _submit,
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: const StadiumBorder(),
+        elevation: 3,
+        shadowColor: Theme.of(
+          context,
+        ).colorScheme.primary.withValues(alpha: .28),
       ),
       child: isLoading
           ? const SizedBox(

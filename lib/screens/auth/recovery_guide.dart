@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
+
 class RecoveryGuide extends StatelessWidget {
   final bool compact;
   const RecoveryGuide({super.key, required this.compact});
@@ -10,7 +12,7 @@ class RecoveryGuide extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(compact ? 16 : 20),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: .55),
+        color: AppTheme.rose,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -18,9 +20,10 @@ class RecoveryGuide extends StatelessWidget {
         children: [
           Text(
             'A little help goes a long way.',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(color: scheme.onPrimaryContainer),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: scheme.onPrimaryContainer,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -96,8 +99,8 @@ class RecoveryGuide extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: scheme.primary.withValues(alpha: .08),
+        shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 20, color: scheme.primary),
     );
