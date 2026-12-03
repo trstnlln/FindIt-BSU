@@ -4,6 +4,8 @@ import '../../models/item_model.dart';
 import '../../services/item_service.dart';
 import '../../widgets/item_card.dart';
 import '../../widgets/empty_state_view.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/campus_motion.dart';
 
 bool savedSearchMatches(Map<String, dynamic> search, ItemModel item) {
   if (item.archived || item.status != 'open') return false;
@@ -35,13 +37,15 @@ class _SavedSearchResultsScreenState extends State<SavedSearchResultsScreen> {
   late final _items = ItemService().getItemsStream();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Saved search results')),
+    appBar: campusPageBar(context, 'Saved search results'),
     body: StreamBuilder(
       stream: _items,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(
-            child: Text('Could not load results. Reopen this search to retry.'),
+          return const EmptyStateView(
+            icon: Icons.sync_problem_rounded,
+            title: 'Could not load results',
+            subtitle: 'Reopen this saved search to retry.',
           );
         }
         if (!snapshot.hasData) {
@@ -54,13 +58,24 @@ class _SavedSearchResultsScreenState extends State<SavedSearchResultsScreen> {
           return const EmptyStateView(
             icon: Icons.search_off,
             title: 'No open matches yet',
-            subtitle: 'Your search is saved. Reopen this saved search to check for new matches.',
+            subtitle:
+                'Your search is saved. Reopen this saved search to check for new matches.',
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: items.length,
-          itemBuilder: (context, index) => ItemCard(item: items[index]),
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          itemCount: items.length + 1,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            if (index > 0) return ItemCard(item: items[index - 1]);
+            return CampusEntrance(
+              child: CampusCallout(
+                icon: Icons.saved_search,
+                message:
+                    '${items.length} open ${items.length == 1 ? 'match' : 'matches'}',
+              ),
+            );
+          },
         );
       },
     ),

@@ -7,6 +7,10 @@ import '../../services/backend_features.dart';
 import '../../services/item_service.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/empty_state_view.dart';
+import '../../widgets/campus_inbox_tile.dart';
+import '../../widgets/campus_motion.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/form_error_banner.dart';
 import '../claims/conversation_screen.dart';
 import '../claims/item_claims_screen.dart';
 import '../details/item_details_screen.dart';
@@ -64,8 +68,9 @@ class AlertsScreen extends StatelessWidget {
     final activity = context.watch<ActivityProvider>();
     final entries = activity.entries;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Your alerts'),
+      appBar: campusPageBar(
+        context,
+        'Your alerts',
         actions: [
           IconButton(
             tooltip: 'Refresh activity',
@@ -74,83 +79,75 @@ class AlertsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Live claim and message updates appear while you use FindIt-BSU.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-          if (BackendFeatures.cloudAlerts)
-            ListTile(
-              leading: const Icon(Icons.notifications_active_outlined),
-              title: const Text('Device alerts & server inbox'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const CloudAlertsScreen(),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        itemCount: entries.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          if (index > 0) {
+            final entry = entries[index - 1];
+            return CampusInboxTile(
+              icon: entry.message
+                  ? Icons.chat_bubble_outline_rounded
+                  : Icons.assignment_outlined,
+              title: entry.title,
+              body: entry.body,
+              time: formatTimeAgo(entry.date),
+              unread: activity.isUnread(entry),
+              onTap: () => _open(context, activity, entry),
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const CampusEntrance(
+                child: CampusCallout(
+                  icon: Icons.notifications_none_rounded,
+                  message:
+                      'Live claim and message updates appear while you use FindIt BSU.',
                 ),
               ),
-            ),
-          if (activity.hasError)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Some updates could not load. Check your connection and tap Refresh.',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          Expanded(
-            child: activity.isLoading && entries.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : entries.isEmpty
-                ? EmptyStateView(
+              if (BackendFeatures.cloudAlerts) ...[
+                const SizedBox(height: 12),
+                CampusInboxTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Device alerts & server inbox',
+                  body: '',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CloudAlertsScreen(),
+                    ),
+                  ),
+                ),
+              ],
+              if (activity.hasError && entries.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const FormErrorBanner(
+                  message:
+                      'Some updates could not load. Check your connection and tap Refresh.',
+                ),
+              ],
+              if (entries.isEmpty)
+                if (activity.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else
+                  EmptyStateView(
                     icon: Icons.notifications_none_rounded,
                     title: activity.hasError
                         ? 'Updates unavailable'
                         : 'You’re all caught up',
-                    subtitle: activity.hasError ? 'Tap Refresh to reconnect.' : 'New claims, claim decisions and private messages will appear here.',
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: entries.length,
-                    separatorBuilder: (_, i) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final entry = entries[index];
-                      final unread = activity.isUnread(entry);
-                      return Card(
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.all(16),
-                          leading: Icon(
-                            entry.message
-                                ? Icons.chat_bubble_outline_rounded
-                                : Icons.assignment_outlined,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          title: Text(
-                            entry.title,
-                            style: TextStyle(
-                              fontWeight: unread
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '${entry.body}\n${formatTimeAgo(entry.date)}',
-                          ),
-                          trailing: unread
-                              ? const Badge(label: Text('New'))
-                              : null,
-                          onTap: () => _open(context, activity, entry),
-                        ),
-                      );
-                    },
+                    subtitle: activity.hasError
+                        ? 'Tap Refresh to reconnect.'
+                        : 'New claims, claim decisions and private messages will appear here.',
                   ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

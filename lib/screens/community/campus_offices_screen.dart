@@ -3,8 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../widgets/campus_page.dart';
+import '../../widgets/form_error_banner.dart';
+
 import '../../services/community_service.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/empty_state_view.dart';
 
 class CampusOfficesScreen extends StatefulWidget {
   const CampusOfficesScreen({super.key});
@@ -21,7 +25,7 @@ class _CampusOfficesScreenState extends State<CampusOfficesScreen> {
   Widget build(BuildContext context) => FutureBuilder<bool>(
     future: _moderator,
     builder: (context, access) => Scaffold(
-      appBar: AppBar(title: const Text('Campus pickup offices')),
+      appBar: campusPageBar(context, 'Campus pickup offices'),
       floatingActionButton: access.data == true
           ? FloatingActionButton.extended(
               onPressed: () => Navigator.push(
@@ -36,19 +40,21 @@ class _CampusOfficesScreenState extends State<CampusOfficesScreen> {
         stream: _offices,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Could not load office details. Please retry.'),
+            return const EmptyStateView(
+              icon: Icons.sync_problem_rounded,
+              title: 'Could not load office details',
+              subtitle: 'Check your connection and reopen the offices list.',
             );
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.data!.docs.isEmpty) {
-            return const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Office hours have not been published yet. Confirm directly with the campus office before travelling.',
-              ),
+            return const EmptyStateView(
+              icon: Icons.location_on_outlined,
+              title: 'Office hours aren’t published yet',
+              subtitle:
+                  'Confirm directly with the campus office before travelling.',
             );
           }
           return ListView(
@@ -56,23 +62,46 @@ class _CampusOfficesScreenState extends State<CampusOfficesScreen> {
             children: snapshot.data!.docs.map((doc) {
               final d = doc.data();
               return Card(
+                margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        d['name'] as String? ?? 'Campus office',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Row(
+                        children: [
+                          const CampusIconTile(Icons.location_on_outlined),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              d['name'] as String? ?? 'Campus office',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        [
-                          d['hours'],
-                          d['location'],
-                          d['instructions'],
-                        ].whereType<String>().join('\n'),
-                      ),
+                      for (final (field, icon) in const [
+                        ('hours', Icons.schedule_rounded),
+                        ('location', Icons.place_outlined),
+                        ('instructions', Icons.info_outline_rounded),
+                      ])
+                        if (d[field] case final String value
+                            when value.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  icon,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(child: Text(value)),
+                              ],
+                            ),
+                          ),
                       if (access.data == true)
                         TextButton(
                           onPressed: () => Navigator.push(
@@ -143,7 +172,8 @@ class _OfficeEditorState extends State<_OfficeEditor> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Could not publish these details. Confirm moderator access and retry.',
+          () => _error =
+              'Could not publish these details. Confirm moderator access and retry.',
         );
       }
     } finally {
@@ -153,57 +183,62 @@ class _OfficeEditorState extends State<_OfficeEditor> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Publish office details')),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text(
-          'Publish only hours and instructions confirmed by the campus office.',
-        ),
-        const SizedBox(height: 20),
-        DropdownButtonFormField<String>(
-          initialValue: _name,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Campus office'),
-          items: custodyLocations
-              .where((s) => s != 'With Finder (Not Surrendered)')
-              .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-              .toList(),
-          onChanged: widget.data != null || _busy
-              ? null
-              : (s) => setState(() => _name = s!),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _hours,
-          enabled: !_busy,
-          maxLength: 300,
-          decoration: const InputDecoration(
-            labelText: 'Confirmed opening hours',
+    appBar: campusPageBar(context, 'Publish office details'),
+    body: CampusFormBody(
+      header: const CampusCallout(
+        icon: Icons.location_on_outlined,
+        message:
+            'Publish only hours and instructions confirmed by the campus office.',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _name,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Campus office'),
+            items: custodyLocations
+                .where((s) => s != 'With Finder (Not Surrendered)')
+                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .toList(),
+            onChanged: widget.data != null || _busy
+                ? null
+                : (s) => setState(() => _name = s!),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _location,
-          enabled: !_busy,
-          maxLength: 300,
-          decoration: const InputDecoration(labelText: 'Building / room'),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _instructions,
-          enabled: !_busy,
-          maxLength: 1000,
-          maxLines: 4,
-          decoration: const InputDecoration(labelText: 'Handover instructions'),
-        ),
-        if (_error != null) Text(_error!),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: Text(_busy ? 'Publishing…' : 'Publish details'),
-        ),
-      ],
+          const SizedBox(height: 16),
+          TextField(
+            controller: _hours,
+            enabled: !_busy,
+            maxLength: 300,
+            decoration: const InputDecoration(
+              labelText: 'Confirmed opening hours',
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _location,
+            enabled: !_busy,
+            maxLength: 300,
+            decoration: const InputDecoration(labelText: 'Building / room'),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _instructions,
+            enabled: !_busy,
+            maxLength: 1000,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Handover instructions',
+            ),
+          ),
+          if (_error != null) FormErrorBanner(message: _error!),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(_busy ? 'Publishing…' : 'Publish details'),
+          ),
+        ],
+      ),
     ),
   );
 }

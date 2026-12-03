@@ -4,6 +4,9 @@ import '../../models/claim_model.dart';
 import '../../models/item_model.dart';
 import '../../services/claim_service.dart';
 import '../../services/item_service.dart';
+import '../../widgets/campus_motion.dart';
+import '../../widgets/campus_page.dart';
+import '../../widgets/empty_state_view.dart';
 import 'incoming_claim_card.dart';
 
 /// Screen where the item owner views incoming ownership claims
@@ -138,9 +141,6 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     // Listen to real-time item status to reflect changes if approved
     return StreamBuilder<ItemModel?>(
       stream: _itemService.getItemStream(widget.item.id),
@@ -149,11 +149,9 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
         final currentItem = itemSnapshot.data ?? widget.item;
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text(
-              'Incoming Claims',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+          appBar: campusPageBar(
+            context,
+            'Incoming Claims',
             actions: [
               if (currentItem.status.toLowerCase() != 'returned')
                 IconButton(
@@ -168,93 +166,6 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
           body: Column(
             children: [
               if (_isProcessing) const LinearProgressIndicator(),
-              // ── Item Summary Banner ──────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLow,
-                  border: Border(
-                    bottom: BorderSide(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            currentItem.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            currentItem.specificLocation != null &&
-                                    currentItem.specificLocation!
-                                        .trim()
-                                        .isNotEmpty
-                                ? 'Location: ${currentItem.location} • ${currentItem.specificLocation}'
-                                : 'Location: ${currentItem.location}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (currentItem.custodyLocation != null &&
-                              currentItem.custodyLocation!.trim().isNotEmpty &&
-                              currentItem.custodyLocation !=
-                                  'With Finder (Not Surrendered)') ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              'Custody: ${currentItem.custodyLocation}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.teal.shade800,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: currentItem.status == 'claimed'
-                            ? Colors.green.shade50
-                            : colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        currentItem.status.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: currentItem.status == 'claimed'
-                              ? Colors.green.shade800
-                              : colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ── Claims Stream ───────────────────────────────────────────
               Expanded(
                 child: StreamBuilder<List<ClaimModel>>(
                   stream: _claimService.getClaimsForItemStream(
@@ -262,94 +173,87 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
                     ownerId: currentItem.ownerId,
                   ),
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            'Error loading claims: ${snapshot.error}',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      );
-                    }
-
                     final claims = snapshot.data ?? [];
-
-                    if (claims.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: colorScheme.primary.withValues(
-                                    alpha: 0.08,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.inbox_rounded,
-                                  size: 32,
-                                  color: colorScheme.primary,
-                                ),
+                    final hasList = !snapshot.hasError && claims.isNotEmpty;
+                    final location = [
+                      currentItem.location,
+                      if (currentItem.specificLocation?.trim().isNotEmpty ==
+                          true)
+                        currentItem.specificLocation!,
+                    ].join(' • ');
+                    final custody = currentItem.custodyLocation;
+                    return CustomScrollView(
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          sliver: SliverToBoxAdapter(
+                            child: CampusEntrance(
+                              child: CampusCallout(
+                                icon: Icons.assignment_outlined,
+                                title: currentItem.title,
+                                message: [
+                                  location,
+                                  currentItem.status.toUpperCase(),
+                                  if (custody != null &&
+                                      custody.trim().isNotEmpty &&
+                                      custody !=
+                                          'With Finder (Not Surrendered)')
+                                    'Custody: $custody',
+                                ].join('\n'),
                               ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No Claims Submitted Yet',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'When someone claims this item, their message and secret proof will appear here for you to verify.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      );
-                    }
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 16,
-                      ),
-                      itemCount: claims.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 14),
-                      itemBuilder: (context, index) {
-                        final claim = claims[index];
-                        return IncomingClaimCard(
-                          claim: claim,
-                          onStartReview: _isProcessing
-                              ? null
-                              : () => _setStage(claim, 'reviewing'),
-                          onReady: _isProcessing
-                              ? null
-                              : () => _setStage(claim, 'ready'),
-                          onReject: _isProcessing
-                              ? null
-                              : () => _rejectClaim(claim),
-                          onApprove: _isProcessing
-                              ? null
-                              : () => _approveClaim(claim),
-                        );
-                      },
+                        if (hasList)
+                          SliverPadding(
+                            padding: const EdgeInsets.all(16),
+                            sliver: SliverList.separated(
+                              itemCount: claims.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 14),
+                              itemBuilder: (context, index) {
+                                final claim = claims[index];
+                                return IncomingClaimCard(
+                                  claim: claim,
+                                  onStartReview: _isProcessing
+                                      ? null
+                                      : () => _setStage(claim, 'reviewing'),
+                                  onReady: _isProcessing
+                                      ? null
+                                      : () => _setStage(claim, 'ready'),
+                                  onReject: _isProcessing
+                                      ? null
+                                      : () => _rejectClaim(claim),
+                                  onApprove: _isProcessing
+                                      ? null
+                                      : () => _approveClaim(claim),
+                                );
+                              },
+                            ),
+                          )
+                        else
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: snapshot.hasError
+                                ? const EmptyStateView(
+                                    icon: Icons.sync_problem_outlined,
+                                    title: 'Couldn’t load claims',
+                                    subtitle:
+                                        'Check your connection and reopen this report to retry.',
+                                  )
+                                : snapshot.connectionState ==
+                                      ConnectionState.waiting
+                                ? const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : const EmptyStateView(
+                                    icon: Icons.inbox_rounded,
+                                    title: 'No Claims Submitted Yet',
+                                    subtitle:
+                                        'When someone claims this item, their message and private proof will appear here.',
+                                  ),
+                          ),
+                      ],
                     );
                   },
                 ),

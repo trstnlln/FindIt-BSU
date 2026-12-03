@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/claim_model.dart';
 import '../../utils/helpers.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/claim_journey.dart';
 import 'conversation_screen.dart';
 
@@ -32,8 +33,12 @@ class IncomingClaimCard extends StatelessWidget {
       case 'rejected':
         statusColor = colorScheme.error;
         break;
+      case 'ready':
+      case 'returned':
+        statusColor = Colors.green.shade700;
+        break;
       default:
-        statusColor = Colors.orange.shade800;
+        statusColor = colorScheme.primary;
     }
 
     final isPending = [
@@ -42,10 +47,9 @@ class IncomingClaimCard extends StatelessWidget {
     ].contains(claim.status.toLowerCase());
 
     return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerLow,
+      color: colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         side: BorderSide(
           color: colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
@@ -139,7 +143,7 @@ class IncomingClaimCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: Text(
                         claim.status.toUpperCase(),
@@ -176,12 +180,14 @@ class IncomingClaimCard extends StatelessWidget {
                     color: colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Claimant Message:',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      'Claimant Message:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -210,9 +216,11 @@ class IncomingClaimCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.amber.shade50,
+                color: AppTheme.rose,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.amber.shade300),
+                border: Border.all(
+                  color: colorScheme.primary.withValues(alpha: .22),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,15 +230,17 @@ class IncomingClaimCard extends StatelessWidget {
                       Icon(
                         Icons.vpn_key_rounded,
                         size: 16,
-                        color: Colors.amber.shade900,
+                        color: colorScheme.onPrimaryContainer,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'Owner Secret Proof / Verification Detail:',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.amber.shade900,
+                      Expanded(
+                        child: Text(
+                          'Owner Secret Proof / Verification Detail:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onPrimaryContainer,
+                          ),
                         ),
                       ),
                     ],
@@ -241,7 +251,7 @@ class IncomingClaimCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Colors.brown.shade900,
+                      color: colorScheme.onSurface,
                     ),
                   ),
                 ],
@@ -272,12 +282,14 @@ class IncomingClaimCard extends StatelessWidget {
                           color: colorScheme.primary,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Claimant Verification Answers:',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.primary,
+                        Expanded(
+                          child: Text(
+                            'Claimant Verification Answers:',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.primary,
+                            ),
                           ),
                         ),
                       ],
