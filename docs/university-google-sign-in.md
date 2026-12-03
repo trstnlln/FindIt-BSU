@@ -67,9 +67,7 @@ maintainer must finish this platform setup before Google sign-in can work there:
 3. Supply the iOS OAuth client ID through regenerated Firebase options
    (`iosClientId`) or run with
    `--dart-define=GOOGLE_IOS_CLIENT_ID=YOUR_IOS_OAUTH_CLIENT_ID`.
-4. Follow the same steps in `macos/Runner/Info.plist` for macOS and add the Google
-   SDK keychain-sharing entitlement documented by the plugin.
-5. Follow the installed `google_sign_in_ios` package's integration instructions
+4. Follow the installed `google_sign_in_ios` package's integration instructions
    for the remaining Xcode configuration and native dependency installation.
 
 No placeholder or guessed Apple client IDs or URL schemes are committed. Until
