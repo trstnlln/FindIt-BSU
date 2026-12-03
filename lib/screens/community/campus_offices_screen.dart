@@ -74,7 +74,9 @@ class _CampusOfficesScreenState extends State<CampusOfficesScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              d['name'] as String? ?? 'Campus office',
+                              custodyLocationLabel(
+                                d['name'] as String? ?? 'Campus office',
+                              ),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
@@ -172,8 +174,7 @@ class _OfficeEditorState extends State<_OfficeEditor> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not publish these details. Confirm moderator access and retry.',
+          () => _error = 'Could not publish these details. Confirm moderator access and retry.',
         );
       }
     } finally {
@@ -187,8 +188,7 @@ class _OfficeEditorState extends State<_OfficeEditor> {
     body: CampusFormBody(
       header: const CampusCallout(
         icon: Icons.location_on_outlined,
-        message:
-            'Publish only hours and instructions confirmed by the campus office.',
+        message: 'Publish only hours and instructions confirmed by the campus office.',
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -199,7 +199,12 @@ class _OfficeEditorState extends State<_OfficeEditor> {
             decoration: const InputDecoration(labelText: 'Campus office'),
             items: custodyLocations
                 .where((s) => s != 'With Finder (Not Surrendered)')
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .map(
+                  (s) => DropdownMenuItem(
+                    value: s,
+                    child: Text(custodyLocationLabel(s)),
+                  ),
+                )
                 .toList(),
             onChanged: widget.data != null || _busy
                 ? null

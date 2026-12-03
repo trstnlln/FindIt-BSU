@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/item_model.dart';
+import '../utils/helpers.dart';
 import 'empty_state_view.dart';
 import 'item_card.dart';
 
@@ -34,12 +35,12 @@ class CampusReportFeed extends StatelessWidget {
       searchQuery.isNotEmpty ||
       selectedCategory != null ||
       selectedLocation != null ||
-      selectedStatus != null ||
       selectedDate != null;
 
   @override
   Widget build(BuildContext context) {
     final isLost = type == 'lost';
+    final status = selectedStatus ?? 'open';
 
     return StreamBuilder<List<ItemModel>>(
       stream: itemsStream,
@@ -64,22 +65,21 @@ class CampusReportFeed extends StatelessWidget {
         }
 
         final allItems = (snapshot.data ?? [])
-            .where((item) => !item.archived)
+            .where(
+              (item) => !item.archived && item.status.toLowerCase() == status,
+            )
             .toList();
 
-        // Base empty state (no items reported at all in this tab)
+        // Empty state for the selected report type and status.
         if (allItems.isEmpty) {
           return EmptyStateView(
             bottomInset: 88,
             icon: isLost
                 ? Icons.search_off_rounded
                 : Icons.check_circle_outline_rounded,
-            title: isLost
-                ? 'Nothing lost here yet'
-                : 'Ready for a happy reunion',
-            subtitle: isLost
-                ? 'Items reported as lost will appear here in real time.'
-                : 'Items reported as found will appear here in real time.',
+            title: 'No $status ${isLost ? 'lost' : 'found'} reports',
+            subtitle:
+                'Use the status filter to view reports in another status.',
           );
         }
 
@@ -94,8 +94,9 @@ class CampusReportFeed extends StatelessWidget {
             final matchesLoc = item.location.toLowerCase().contains(q);
             final matchesSpecific =
                 item.specificLocation?.toLowerCase().contains(q) ?? false;
-            final matchesCustody =
-                item.custodyLocation?.toLowerCase().contains(q) ?? false;
+            final matchesCustody = custodyLocationLabel(
+              item.custodyLocation ?? '',
+            ).toLowerCase().contains(q);
 
             if (!matchesTitle &&
                 !matchesDesc &&
@@ -123,14 +124,7 @@ class CampusReportFeed extends StatelessWidget {
             }
           }
 
-          // 4. Status filter
-          if (selectedStatus != null) {
-            if (item.status.toLowerCase() != selectedStatus!.toLowerCase()) {
-              return false;
-            }
-          }
-
-          // 5. Date filter (exact day match)
+          // 4. Date filter (exact day match)
           if (selectedDate != null) {
             if (item.date.year != selectedDate!.year ||
                 item.date.month != selectedDate!.month ||

@@ -15,6 +15,7 @@ import 'package:finditbsu_app/services/auth_service.dart';
 import 'package:finditbsu_app/services/report_draft_store.dart';
 import 'package:finditbsu_app/theme/app_theme.dart';
 import 'package:finditbsu_app/widgets/brand_logo.dart';
+import 'package:finditbsu_app/widgets/campus_report_feed.dart';
 import 'package:finditbsu_app/widgets/item_card.dart';
 
 class TestAuthService extends AuthService {
@@ -41,6 +42,49 @@ class TestAuthService extends AuthService {
 }
 
 void main() {
+  testWidgets(
+    'Explore defaults to open and offers claimed and returned reports',
+    (tester) async {
+      final items = Stream.value([
+        for (final status in ['open', 'claimed', 'returned'])
+          ItemModel.fromMap({
+            'title': '$status wallet',
+            'status': status,
+          }, status),
+        ItemModel.fromMap({
+          'title': 'archived wallet',
+          'archived': true,
+        }, 'archived'),
+      ]).asBroadcastStream();
+      for (final status in [null, 'claimed', 'returned']) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: CampusReportFeed(
+                itemsStream: items,
+                type: 'lost',
+                searchQuery: '',
+                selectedCategory: null,
+                selectedLocation: null,
+                selectedStatus: status,
+                selectedDate: null,
+                onResetFilters: () {},
+                onRetry: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final entry in ['open', 'claimed', 'returned', 'archived']) {
+          expect(
+            find.text('$entry wallet'),
+            entry == (status ?? 'open') ? findsOneWidget : findsNothing,
+          );
+        }
+      }
+    },
+  );
+
   test('campus email validation rejects malformed and spoofed identities', () {
     for (final value in [
       '@g.batstate-u.edu.ph',
@@ -327,6 +371,7 @@ void main() {
     await tester.pumpWidget(report());
     await tester.pumpAndSettle();
     expect(find.text('Resume your saved found report.'), findsOneWidget);
+    expect(find.text('Resume draft'), findsOneWidget);
     await tester.tap(find.text('I lost an item'));
     await tester.pumpAndSettle();
     expect(find.text('Date lost'), findsOneWidget);
@@ -337,7 +382,7 @@ void main() {
 
     await tester.pumpWidget(report());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('I found an item'));
+    await tester.tap(find.text('Resume draft'));
     await tester.pumpAndSettle();
     expect(find.text('Saved notebook'), findsOneWidget);
     expect(find.text('Submit Found Report'), findsOneWidget);

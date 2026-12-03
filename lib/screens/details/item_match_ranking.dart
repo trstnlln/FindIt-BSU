@@ -45,6 +45,7 @@ List<ScoredMatch> findScoredMatches(
   ItemModel currentItem,
   List<ItemModel> oppositeItems,
 ) {
+  if (currentItem.archived || currentItem.status != 'open') return const [];
   final currentTitleTokens = currentItem.title
       .toLowerCase()
       .split(RegExp(r'[^a-zA-Z0-9]+'))
@@ -54,8 +55,9 @@ List<ScoredMatch> findScoredMatches(
   final results = <ScoredMatch>[];
 
   for (final other in oppositeItems) {
-    if (currentItem.status != 'open' ||
+    if (other.archived ||
         other.status != 'open' ||
+        other.type.toLowerCase() == currentItem.type.toLowerCase() ||
         other.ownerId == currentItem.ownerId ||
         other.id == currentItem.id) {
       continue;
@@ -82,20 +84,13 @@ List<ScoredMatch> findScoredMatches(
 
     // Match if category matches AND (similar keywords OR same location)
     if (hasKeywordMatch || hasLocationMatch) {
-      int score = 0;
-      String reason;
-
-      if (hasKeywordMatch && hasLocationMatch) {
-        score = 3;
-        reason = 'Same Location & Keyword "${sharedWords.first}"';
-      } else if (hasKeywordMatch) {
-        score = 2;
-        reason = 'Matching Keyword "${sharedWords.join(', ')}"';
-      } else {
-        score = 1;
-        reason = 'Matching Campus Location';
-      }
-
+      final reason = [
+        'Same category',
+        if (hasLocationMatch) 'Same campus location',
+        if (hasKeywordMatch)
+          'Matching title: ${sharedWords.take(3).join(', ')}',
+      ].join(' · ');
+      final score = (hasKeywordMatch ? 2 : 0) + (hasLocationMatch ? 1 : 0);
       results.add(ScoredMatch(item: other, reason: reason, score: score));
     }
   }

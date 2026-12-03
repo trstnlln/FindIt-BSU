@@ -31,7 +31,7 @@ class _ExploreFeedState extends State<ExploreFeed> {
   String _searchQuery = '';
   String? _selectedCategory;
   String? _selectedLocation;
-  String? _selectedStatus; // null = All, 'open', 'claimed', 'returned'
+  String? _selectedStatus; // null = open
   DateTime? _selectedDate;
 
   @override
@@ -90,9 +90,10 @@ class _ExploreFeedState extends State<ExploreFeed> {
 
   void _showStatusPicker() => _showFilterPicker(
     title: 'Filter by Item Status',
-    clearLabel: 'All Statuses (Open, Claimed, Returned)',
+    clearLabel: 'Open Only',
     selected: _selectedStatus,
     options: itemStatuses
+        .where((status) => status['value'] != 'open')
         .map((status) => (value: status['value']!, label: status['label']!))
         .toList(),
     onSelect: (value) => setState(() => _selectedStatus = value),

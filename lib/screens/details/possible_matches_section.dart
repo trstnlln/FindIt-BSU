@@ -6,7 +6,7 @@ import '../../utils/helpers.dart';
 import 'item_match_ranking.dart';
 
 /// Lists reports with matching categories, locations, or keywords.
-class PossibleMatchesSection extends StatelessWidget {
+class PossibleMatchesSection extends StatefulWidget {
   const PossibleMatchesSection({
     super.key,
     required this.currentItem,
@@ -19,15 +19,22 @@ class PossibleMatchesSection extends StatelessWidget {
   final ValueChanged<ItemModel> onOpenItem;
 
   @override
+  State<PossibleMatchesSection> createState() => _PossibleMatchesSectionState();
+}
+
+class _PossibleMatchesSectionState extends State<PossibleMatchesSection> {
+  String get _oppositeType =>
+      widget.currentItem.type.toLowerCase() == 'lost' ? 'found' : 'lost';
+  late final _items = widget.itemService.getItemsStream(type: _oppositeType);
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final oppositeType = currentItem.type.toLowerCase() == 'lost'
-        ? 'found'
-        : 'lost';
+    final oppositeType = _oppositeType;
 
     return StreamBuilder<List<ItemModel>>(
-      stream: itemService.getItemsStream(type: oppositeType),
+      stream: _items,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
@@ -43,7 +50,10 @@ class PossibleMatchesSection extends StatelessWidget {
         }
 
         final oppositeItems = snapshot.data ?? [];
-        final scoredMatches = findScoredMatches(currentItem, oppositeItems);
+        final scoredMatches = findScoredMatches(
+          widget.currentItem,
+          oppositeItems,
+        );
 
         return Card(
           elevation: 0,
@@ -87,7 +97,7 @@ class PossibleMatchesSection extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${oppositeType.toUpperCase()} reports with matching category & keywords/location',
+                            'Compare the category, location, and title of each suggestion.',
                             style: TextStyle(
                               fontSize: 11,
                               color: colorScheme.onSurfaceVariant,
@@ -169,7 +179,7 @@ class PossibleMatchesSection extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final match = scoredMatches[index];
                       return _PossibleMatchTile(
-                        onTap: () => onOpenItem(match.item),
+                        onTap: () => widget.onOpenItem(match.item),
                         item: match.item,
                         reason: match.reason,
                         colorScheme: colorScheme,
@@ -204,8 +214,6 @@ class _PossibleMatchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLost = item.type.toLowerCase() == 'lost';
-
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surface,
@@ -222,65 +230,10 @@ class _PossibleMatchTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Match badge row
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.shade100,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 12,
-                          color: Colors.amber.shade900,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          reason,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isLost ? Colors.red.shade50 : Colors.teal.shade50,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: isLost
-                            ? Colors.red.shade200
-                            : Colors.teal.shade200,
-                      ),
-                    ),
-                    child: Text(
-                      item.type.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: isLost
-                            ? Colors.red.shade800
-                            : Colors.teal.shade800,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                reason,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: colorScheme.primary),
               ),
               const SizedBox(height: 10),
 

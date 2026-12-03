@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:finditbsu_app/models/item_model.dart';
 import 'package:finditbsu_app/models/user_model.dart';
 import 'package:finditbsu_app/screens/details/claim_form_bottom_sheet.dart';
+import 'package:finditbsu_app/screens/details/item_match_ranking.dart';
+import 'package:finditbsu_app/screens/home/explore_search_header.dart';
 import 'package:finditbsu_app/theme/app_theme.dart';
 import 'package:finditbsu_app/widgets/campus_header.dart';
 import 'package:finditbsu_app/widgets/campus_report_feed.dart';
@@ -34,6 +36,74 @@ Widget host(Widget child, {double scale = 1}) => MaterialApp(
 );
 
 void main() {
+  test(
+    'matches explain the ranking and exclude inactive and archived reports',
+    () {
+      final lost = ItemModel.fromMap({
+        'title': 'Scientific calculator',
+        'type': 'lost',
+        'category': 'Electronics',
+        'location': report().location,
+        'ownerId': 'student',
+      }, 'lost');
+      final matches = findScoredMatches(lost, [
+        report(),
+        report(status: 'claimed'),
+        report(status: 'returned'),
+        report().copyWith(archived: true),
+        report().copyWith(type: 'lost'),
+      ]);
+      expect(matches.single.reason, contains('Same category'));
+      expect(matches.single.reason, contains('Same campus location'));
+      expect(matches.single.reason, contains('calculator'));
+    },
+  );
+
+  testWidgets(
+    'Explore shows red filter labels without duplicate category shortcuts',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      var categoryOpened = false;
+      await tester.pumpWidget(
+        host(
+          ExploreSearchHeader(
+            searchController: controller,
+            searchQuery: '',
+            selectedCategory: null,
+            selectedLocation: null,
+            selectedStatus: null,
+            selectedDate: null,
+            onSearchChanged: (_) {},
+            onCategoryChanged: (_) {},
+            onClearLocation: () {},
+            onClearStatus: () {},
+            onClearDate: () {},
+            onPickCategory: () => categoryOpened = true,
+            onPickLocation: () {},
+            onPickStatus: () {},
+            onPickDate: () {},
+            onReset: () {},
+          ),
+          scale: 1.8,
+        ),
+      );
+      for (final label in ['Location', 'Category', 'Status: Open', 'Date']) {
+        final text = tester.widget<Text>(find.text(label));
+        expect(text.style?.color, AppTheme.light.colorScheme.primary);
+      }
+      for (final label in ['Bags', 'Electronics', 'IDs/Cards']) {
+        expect(find.text(label), findsNothing);
+      }
+      await tester.tap(find.text('Category'));
+      expect(categoryOpened, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('lost reports accept finder responses without ownership proof', (
     tester,
   ) async {

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../models/item_model.dart';
 import '../../services/claim_service.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../models/claim_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
@@ -9,7 +12,7 @@ import '../../widgets/claim_journey.dart';
 import '../claims/conversation_screen.dart';
 import 'claim_form_bottom_sheet.dart';
 
-class ClaimantPanel extends StatelessWidget {
+class ClaimantPanel extends StatefulWidget {
   const ClaimantPanel({
     super.key,
     required this.item,
@@ -22,15 +25,24 @@ class ClaimantPanel extends StatelessWidget {
   final ClaimService claimService;
 
   @override
+  State<ClaimantPanel> createState() => _ClaimantPanelState();
+}
+
+class _ClaimantPanelState extends State<ClaimantPanel> {
+  late final _claim = widget.claimService.getClaimByClaimantStream(
+    itemId: widget.item.id,
+    claimantId: widget.user.id,
+  );
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final user = widget.user;
     final isLost = item.type.toLowerCase() == 'lost';
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     return StreamBuilder<ClaimModel?>(
-      stream: claimService.getClaimByClaimantStream(
-        itemId: item.id,
-        claimantId: user.id,
-      ),
+      stream: _claim,
       builder: (context, snapshot) {
         final existingClaim = snapshot.data;
 
@@ -46,8 +58,7 @@ class ClaimantPanel extends StatelessWidget {
             case 'approved':
               claimBadgeColor = Colors.green.shade700;
               claimIcon = Icons.check_circle_rounded;
-              statusMsg =
-                  'Track your handover below and coordinate privately with the reporter.';
+              statusMsg = 'Track your handover below and coordinate privately with the reporter.';
               break;
             case 'rejected':
               claimBadgeColor = colorScheme.error;

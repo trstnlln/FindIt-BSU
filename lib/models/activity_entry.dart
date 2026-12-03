@@ -29,6 +29,12 @@ String claimGuidance(String status) => switch (status) {
   _ => 'Waiting for the reporter to review your ownership proof.',
 };
 
+String claimConversationLabel(String status) => switch (status) {
+  'returned' => 'View conversation',
+  'ready' || 'approved' => 'Message about pickup',
+  _ => 'Message reporter',
+};
+
 List<ActivityEntry> deriveActivity({
   required String uid,
   required List<ClaimModel> incoming,

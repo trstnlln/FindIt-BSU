@@ -225,7 +225,7 @@ class ItemCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Safe at $custody',
+                          'Safe at ${custodyLocationLabel(custody)}',
                           style: const TextStyle(
                             color: AppTheme.foundAccent,
                             fontSize: 12,

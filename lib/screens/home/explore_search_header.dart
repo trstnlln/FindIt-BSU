@@ -49,15 +49,6 @@ class ExploreSearchHeader extends StatelessWidget {
       selectedStatus != null ||
       selectedDate != null;
 
-  int get _activeFilterCount {
-    int count = 0;
-    if (selectedCategory != null) count++;
-    if (selectedLocation != null) count++;
-    if (selectedStatus != null) count++;
-    if (selectedDate != null) count++;
-    return count;
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -125,52 +116,12 @@ class ExploreSearchHeader extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          // ── Filter Chips Bar ────────────────────────────────────────
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                ChoiceChip(
-                  label: const Text('All'),
-                  selected: !_hasActiveFilters,
-                  showCheckmark: false,
-                  onSelected: (_) => onReset(),
-                  shape: const StadiumBorder(),
-                  side: BorderSide.none,
-                  backgroundColor: AppTheme.tabTrack,
-                  selectedColor: colorScheme.primary,
-                  labelStyle: TextStyle(
-                    color: _hasActiveFilters
-                        ? colorScheme.primary
-                        : colorScheme.onPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                for (final (category, label) in const [
-                  ('Bags / Wallets', 'Bags'),
-                  ('Electronics', 'Electronics'),
-                  ('ID / Cards', 'IDs/Cards'),
-                ]) ...[
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: selectedCategory == category,
-                    showCheckmark: false,
-                    onSelected: (selected) =>
-                        onCategoryChanged(selected ? category : null),
-                    shape: const StadiumBorder(),
-                    side: BorderSide.none,
-                    backgroundColor: AppTheme.tabTrack,
-                    selectedColor: colorScheme.primary,
-                    labelStyle: TextStyle(
-                      color: selectedCategory == category
-                          ? colorScheme.onPrimary
-                          : colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
                 _ExploreFilterChip(
                   icon: Icons.location_on_outlined,
                   label: selectedLocation == null
@@ -179,7 +130,6 @@ class ExploreSearchHeader extends StatelessWidget {
                   onOpen: onPickLocation,
                   onClear: selectedLocation == null ? null : onClearLocation,
                 ),
-                const SizedBox(width: 8),
                 _ExploreFilterChip(
                   icon: Icons.category_outlined,
                   label: selectedCategory == null
@@ -190,16 +140,14 @@ class ExploreSearchHeader extends StatelessWidget {
                       ? null
                       : () => onCategoryChanged(null),
                 ),
-                const SizedBox(width: 8),
                 _ExploreFilterChip(
                   icon: Icons.flag_outlined,
                   label: statusLabel == null
-                      ? 'Status'
+                      ? 'Status: Open'
                       : 'Status: $statusLabel',
                   onOpen: onPickStatus,
                   onClear: selectedStatus == null ? null : onClearStatus,
                 ),
-                const SizedBox(width: 8),
                 _ExploreFilterChip(
                   icon: Icons.calendar_today_outlined,
                   iconSize: 14,
@@ -207,101 +155,47 @@ class ExploreSearchHeader extends StatelessWidget {
                   onOpen: onPickDate,
                   onClear: selectedDate == null ? null : onClearDate,
                 ),
-
-                const SizedBox(width: 8),
-                ActionChip(
-                  avatar: const Icon(Icons.bookmark_add_outlined, size: 18),
-                  label: const Text('Save search'),
-                  onPressed: () async {
-                    try {
-                      await CommunityService().saveSearch(
-                        query: searchQuery,
-                        category: selectedCategory,
-                        location: selectedLocation,
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Search saved. Open it from Profile → Saved searches.',
-                            ),
-                          ),
-                        );
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Enter a keyword or choose a category/location, then try saving again.',
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                ),
-                const SizedBox(width: 8),
-                // Clear All Filters Chip (if active)
-                if (_hasActiveFilters) ...[
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    avatar: Icon(
-                      Icons.restart_alt_rounded,
-                      size: 16,
-                      color: colorScheme.error,
-                    ),
-                    label: Text(
-                      'Clear (${_activeFilterCount + (searchQuery.isNotEmpty ? 1 : 0)})',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.error,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    onPressed: onReset,
-                    backgroundColor: colorScheme.errorContainer.withValues(
-                      alpha: 0.3,
-                    ),
-                    side: BorderSide(
-                      color: colorScheme.error.withValues(alpha: 0.4),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
-          if (_hasActiveFilters)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      [
-                        if (searchQuery.isNotEmpty) '“$searchQuery”',
-                        ?selectedCategory,
-                        ?selectedLocation,
-                        ?statusLabel,
-                        ?dateLabel,
-                      ].join(' • '),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              children: [
+                if (_hasActiveFilters)
                   TextButton(
                     onPressed: onReset,
                     child: const Text('Clear all'),
                   ),
-                ],
-              ),
+                TextButton.icon(
+                  icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                  label: const Text('Save search'),
+                  onPressed: () => _saveSearch(context),
+                ),
+              ],
             ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _saveSearch(BuildContext context) async {
+    String message;
+    try {
+      await CommunityService().saveSearch(
+        query: searchQuery,
+        category: selectedCategory,
+        location: selectedLocation,
+      );
+      message = 'Search saved. Open it from Profile → Saved searches.';
+    } catch (_) {
+      message = 'Enter a keyword or choose a category/location, then try saving again.';
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 }
 
@@ -325,26 +219,28 @@ class _ExploreFilterChip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final selected = onClear != null;
     return FilterChip(
-      avatar: Icon(
-        icon,
-        size: iconSize,
-        color: selected ? colors.primary : colors.onSurfaceVariant,
-      ),
+      avatar: Icon(icon, size: iconSize, color: colors.primary),
       label: Text(
         label,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 12,
-          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          color: colors.primary,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
         ),
       ),
       selected: selected,
       onSelected: (_) => onOpen(),
       showCheckmark: false,
-      deleteIcon: selected ? const Icon(Icons.close_rounded, size: 14) : null,
+      deleteIcon: selected
+          ? Icon(Icons.close_rounded, size: 16, color: colors.primary)
+          : null,
       onDeleted: onClear,
       shape: const StadiumBorder(),
-      side: BorderSide.none,
-      backgroundColor: AppTheme.tabTrack,
+      side: BorderSide(
+        color: colors.primary.withValues(alpha: selected ? 0.42 : 0.18),
+      ),
+      backgroundColor: colors.surface,
+      selectedColor: AppTheme.rose,
     );
   }
 }

@@ -4,6 +4,24 @@ A Flutter lost-and-found app for the Batangas State University Alangilan campus.
 The refreshed design uses Spartan red and white, with a shared search-pin
 logo and Android, iOS, and web icons.
 
+## Using the app
+
+- Explore shows open reports by default. Use the Status filter for claimed or
+  returned reports. Use Category to find bags, electronics, and IDs or cards.
+- Report item starts with a Lost or Found choice. **Resume draft** restores
+  saved report details on the same device. Reattach photos and re-enter private
+  verification details before submitting.
+- Open reports show possible matches and explain which category, location, or
+  title keywords matched.
+- My Activity shows the next step for claims, pickup, and return confirmation.
+  Returned items remain in history with their chats and recorded return dates.
+- The bell opens the alerts inbox. Message alerts open the conversation and
+  claim alerts open the relevant claim. Live in-app alerts work on Firebase Spark.
+
+Open the [hosted web app](https://finditbsu.web.app/) on a phone. In Safari on
+iPhone, use **Share → Add to Home Screen**. In Chrome on Android, use
+**Install app** or **Add to Home screen**.
+
 ## Development
 
 Use Flutter **3.47.9** (Dart **3.13.7**) or a compatible newer stable release.
@@ -25,10 +43,9 @@ Use the existing checkout in cloud tasks; do not create a Git worktree unless
 explicitly requested. Servers must be restarted in each new task.
 
 The Firebase configuration is in `lib/firebase_options.dart`. Email/password
-sign-in must be enabled for the configured project. Only university emails at
-`g.batstate-u.edu.ph` are accepted. Shared demo credentials, automatic demo account
-creation, anonymous fallback, and the account-changing role switcher have been
-removed. Register or use an existing university account.
+sign-in must be enabled for the configured project. Campus access requires a
+verified `g.batstate-u.edu.ph` account or a verified staff account with Firebase
+administrator approval.
 
 Photos use the existing Cloudinary unsigned upload preset in
 `lib/services/item_service.dart`. Check the Cloudinary account's preset and file
@@ -56,22 +73,29 @@ identity, scoped claim reads, ownership immutability, claimant approval denial,
 closed reports, and preventing two approvals for the same item. Permission-denied
 logs for negative tests are expected.
 
-## Firebase release step
+## Firebase Hosting release
 
-**The local Firestore rules must be deployed along with this app update.** Older
-rules deny the verification subcollections; the updated reporting flow creates the
-report and private details atomically. Test in staging before production.
+From the repository root, an authorized Firebase maintainer can build and
+deploy the Spark-compatible web app. Example for Windows PowerShell:
 
-An authorized project maintainer can deploy the reviewed rules with:
+```powershell
+flutter build web --release
+if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
+'{"hosting":{"public":"build/web","ignore":["**/.*"],"rewrites":[{"source":"**","destination":"/index.html"}]}}' |
+  Set-Content -Encoding ascii .\firebase.hosting.json
+firebase deploy --only hosting --project finditbsu --config .\firebase.hosting.json
+```
+
+For a fresh project or a release with Firestore rule changes, review and test
+the rules before deploying them separately:
 
 ```sh
 firebase deploy --only firestore:rules --project finditbsu
 ```
 
-No production rules were deployed during this change. Android/iOS launcher icons,
-Android Internet permission, and iOS photo/camera usage descriptions are included;
-native release builds and real-device camera, upload, and account flows still
-need platform testing.
+Lock-screen push notifications need a configured sender. See
+[device notification setup](docs/release-and-testing.md#4-notifications-and-crash-reporting)
+for the optional Firebase Functions setup on Blaze.
 
 ## Brand assets
 

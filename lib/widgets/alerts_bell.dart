@@ -8,8 +8,9 @@ class AlertsBell extends StatelessWidget {
   const AlertsBell({super.key});
   @override
   Widget build(BuildContext context) {
-    final activity = context.watch<ActivityProvider>();
-    final count = activity.unreadCount;
+    final count = context.select(
+      (ActivityProvider activity) => activity.unreadCount,
+    );
     return IconButton(
       tooltip: count == 0 ? 'Your alerts' : 'Your alerts: $count unread',
       onPressed: () => Navigator.push(

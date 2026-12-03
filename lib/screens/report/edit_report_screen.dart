@@ -47,8 +47,7 @@ class _EditReportScreenState extends State<EditReportScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not save. Use a title of at least 3 characters and a description of at least 10, then check your connection.',
+          () => _error = 'Could not save. Use a title of at least 3 characters and a description of at least 10, then check your connection.',
         );
       }
     } finally {
@@ -99,10 +98,14 @@ class _EditReportScreenState extends State<EditReportScreen> {
               isExpanded: true,
               initialValue: _custody,
               decoration: const InputDecoration(labelText: 'Current custody'),
-              items: {
-                ...custodyLocations,
-                ?_custody,
-              }.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+              items: {...custodyLocations, ?_custody}
+                  .map(
+                    (s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(custodyLocationLabel(s)),
+                    ),
+                  )
+                  .toList(),
               onChanged: _busy ? null : (s) => setState(() => _custody = s),
             ),
           if (_error != null)

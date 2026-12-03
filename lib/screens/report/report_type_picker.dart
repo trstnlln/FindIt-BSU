@@ -4,10 +4,16 @@ import '../../widgets/campus_motion.dart';
 import '../../widgets/campus_page.dart';
 
 class ReportTypePicker extends StatelessWidget {
-  const ReportTypePicker({super.key, required this.onSelect, this.draftType});
+  const ReportTypePicker({
+    super.key,
+    required this.onSelect,
+    this.draftType,
+    this.draftTitle,
+  });
 
   final ValueChanged<String> onSelect;
   final String? draftType;
+  final String? draftTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +31,19 @@ class ReportTypePicker extends StatelessWidget {
                 children: [
                   Text('What happened?', style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 18),
+                  if (draftType case final String savedType) ...[
+                    _ReportTypeOption(
+                      icon: Icons.edit_document,
+                      title: 'Resume draft',
+                      description: draftTitle?.trim().isNotEmpty == true
+                          ? draftTitle!
+                          : savedType == 'found'
+                          ? 'Saved found report'
+                          : 'Saved lost report',
+                      onTap: () => onSelect(savedType),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   _ReportTypeOption(
                     icon: Icons.search_rounded,
                     title: 'I lost an item',

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../../models/item_model.dart';
 import '../../services/claim_service.dart';
 import '../../models/claim_model.dart';
 import '../../services/item_service.dart';
 import '../claims/item_claims_screen.dart';
 
-class OwnerClaimActions extends StatelessWidget {
+class OwnerClaimActions extends StatefulWidget {
   const OwnerClaimActions({
     super.key,
     required this.item,
@@ -18,7 +19,19 @@ class OwnerClaimActions extends StatelessWidget {
   final ItemService itemService;
 
   @override
+  State<OwnerClaimActions> createState() => _OwnerClaimActionsState();
+}
+
+class _OwnerClaimActionsState extends State<OwnerClaimActions> {
+  late final _claims = widget.claimService.getClaimsForItemStream(
+    widget.item.id,
+    ownerId: widget.item.ownerId,
+  );
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final itemService = widget.itemService;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isReturned = item.status.toLowerCase() == 'returned';
@@ -67,10 +80,7 @@ class OwnerClaimActions extends StatelessWidget {
 
             // Claims Review Button
             StreamBuilder<List<ClaimModel>>(
-              stream: claimService.getClaimsForItemStream(
-                item.id,
-                ownerId: item.ownerId,
-              ),
+              stream: _claims,
               builder: (context, snapshot) {
                 final claims = snapshot.data ?? [];
                 final pendingCount = claims
@@ -81,7 +91,8 @@ class OwnerClaimActions extends StatelessWidget {
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => ItemClaimsScreen(item: item),
+                        builder: (_) =>
+                            ItemClaimsScreen(item: item, initialClaims: claims),
                       ),
                     );
                   },

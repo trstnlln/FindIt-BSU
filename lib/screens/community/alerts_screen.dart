@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,8 +14,8 @@ import '../../widgets/campus_motion.dart';
 import '../../widgets/campus_page.dart';
 import '../../widgets/form_error_banner.dart';
 import '../claims/conversation_screen.dart';
+import '../claims/claim_status_screen.dart';
 import '../claims/item_claims_screen.dart';
-import '../details/item_details_screen.dart';
 import 'cloud_alerts_screen.dart';
 
 class AlertsScreen extends StatelessWidget {
@@ -24,34 +26,33 @@ class AlertsScreen extends StatelessWidget {
     ActivityEntry entry,
   ) async {
     try {
-      await activity.markRead(entry);
       final claim = activity.claim(entry.claimId);
-      if (!context.mounted) return;
-      if (entry.message && claim != null) {
-        Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => ConversationScreen(claim: claim),
-          ),
+      final Widget page;
+      if (entry.id.startsWith('incoming-')) {
+        final item =
+            activity.report(entry.itemId) ??
+            await ItemService().getItem(entry.itemId);
+        if (item == null) throw StateError('Report unavailable');
+        page = ItemClaimsScreen(
+          item: item,
+          focusedClaimId: entry.claimId,
+          initialClaims: activity.incoming
+              .where((claim) => claim.itemId == item.id)
+              .toList(),
         );
-        return;
+      } else {
+        if (claim == null) throw StateError('Claim unavailable');
+        page = entry.message
+            ? ConversationScreen(claim: claim)
+            : ClaimStatusScreen(claim: claim);
       }
-      final item = await ItemService().getItem(entry.itemId);
       if (!context.mounted) return;
-      if (item == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This report is no longer available.')),
-        );
-        return;
-      }
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => entry.id.startsWith('incoming-')
-              ? ItemClaimsScreen(item: item)
-              : ItemDetailsScreen(item: item),
-        ),
+      unawaited(
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page)),
       );
+      if (!entry.message) {
+        unawaited(activity.markRead(entry).catchError((Object _) {}));
+      }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -104,8 +105,7 @@ class AlertsScreen extends StatelessWidget {
               const CampusEntrance(
                 child: CampusCallout(
                   icon: Icons.notifications_none_rounded,
-                  message:
-                      'Live claim and message updates appear while you use FindIt BSU.',
+                  message: 'Live claim and message updates appear while you use FindIt BSU.',
                 ),
               ),
               if (BackendFeatures.cloudAlerts) ...[
@@ -125,8 +125,7 @@ class AlertsScreen extends StatelessWidget {
               if (activity.hasError && entries.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 const FormErrorBanner(
-                  message:
-                      'Some updates could not load. Check your connection and tap Refresh.',
+                  message: 'Some updates could not load. Check your connection and tap Refresh.',
                 ),
               ],
               if (entries.isEmpty)
@@ -141,9 +140,7 @@ class AlertsScreen extends StatelessWidget {
                     title: activity.hasError
                         ? 'Updates unavailable'
                         : 'You’re all caught up',
-                    subtitle: activity.hasError
-                        ? 'Tap Refresh to reconnect.'
-                        : 'New claims, claim decisions and private messages will appear here.',
+                    subtitle: activity.hasError ? 'Tap Refresh to reconnect.' : 'New claims, claim decisions and private messages will appear here.',
                   ),
             ],
           );

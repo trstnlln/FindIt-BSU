@@ -7,12 +7,12 @@ import '../../models/activity_entry.dart';
 import '../../models/claim_model.dart';
 import '../../models/item_model.dart';
 import '../../providers/activity_provider.dart';
-import '../../services/item_service.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/claim_journey.dart';
 import '../../widgets/campus_surfaces.dart';
 import '../../widgets/status_chip.dart';
 import '../../widgets/empty_state_view.dart';
+import '../claims/claim_status_screen.dart';
 import '../claims/conversation_screen.dart';
 import '../claims/item_claims_screen.dart';
 import '../details/item_details_screen.dart';
@@ -28,12 +28,11 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
   bool _attentionOnly = false;
   int _reportRank(
     ItemModel item,
-    ActivityProvider activity,
+    List<ClaimModel> claims,
     Set<String> unreadItemIds,
   ) {
     if (unreadItemIds.contains(item.id)) return 0;
-    if (item.archived) return 4;
-    final claims = activity.incoming.where((claim) => claim.itemId == item.id);
+    if (item.archived || item.status == 'returned') return 4;
     if (claims.any(
       (claim) => ['pending', 'reviewing'].contains(claim.status),
     )) {
@@ -57,37 +56,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     }
   }
 
-  Future<void> _reply(ActivityProvider activity, ClaimModel claim) async {
-    if (!mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => ConversationScreen(claim: claim)),
-    );
-  }
-
-  Future<void> _view(
-    ActivityProvider activity,
-    String id, {
-    ItemModel? knownItem,
-  }) async {
-    try {
-      final item = knownItem ?? await ItemService().getItem(id);
-      if (!mounted) return;
-      if (item == null) throw StateError('Missing report');
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (_) => ItemDetailsScreen(item: item)),
-      );
-      unawaited(_seen(activity, id));
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open this report. Please try again.'),
-          ),
-        );
-      }
-    }
+  void _open(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -97,9 +67,17 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       for (final entry in activity.entries)
         if (entry.message && activity.isUnread(entry)) entry.itemId,
     };
+    final incomingByItem = <String, List<ClaimModel>>{};
+    for (final claim in activity.incoming) {
+      (incomingByItem[claim.itemId] ??= []).add(claim);
+    }
     final reportRanks = {
       for (final item in activity.reports)
-        item.id: _reportRank(item, activity, unreadItemIds),
+        item.id: _reportRank(
+          item,
+          incomingByItem[item.id] ?? const [],
+          unreadItemIds,
+        ),
     };
     final reports = [...activity.reports]
       ..sort((a, b) {
@@ -220,8 +198,12 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                 itemCount: visibleReports.length,
                                 separatorBuilder: (_, i) =>
                                     const SizedBox(height: 12),
-                                itemBuilder: (_, i) =>
-                                    _report(visibleReports[i], activity),
+                                itemBuilder: (_, i) => _report(
+                                  visibleReports[i],
+                                  activity,
+                                  incomingByItem[visibleReports[i].id] ??
+                                      const [],
+                                ),
                               ),
                         visibleClaims.isEmpty
                             ? EmptyStateView(
@@ -229,8 +211,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                 title: _attentionOnly
                                     ? 'No claims need attention'
                                     : 'No claims yet',
-                                subtitle:
-                                    'Your ownership requests and their next steps appear here.',
+                                subtitle: 'Your ownership requests and their next steps appear here.',
                               )
                             : ListView.separated(
                                 padding: const EdgeInsets.all(16),
@@ -249,18 +230,26 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     );
   }
 
-  Widget _report(ItemModel item, ActivityProvider activity) {
-    final incoming = activity.incoming
-        .where((claim) => claim.itemId == item.id)
-        .toList();
+  Widget _report(
+    ItemModel item,
+    ActivityProvider activity,
+    List<ClaimModel> incoming,
+  ) {
     final review = incoming
         .where((claim) => ['pending', 'reviewing'].contains(claim.status))
         .length;
-    final pickup = incoming.any(
-      (claim) => ['approved', 'ready'].contains(claim.status),
-    );
+    final returned = item.status == 'returned';
+    final pickup = incoming
+        .where((claim) => ['approved', 'ready'].contains(claim.status))
+        .firstOrNull;
+    final returnedClaim = incoming
+        .where((claim) => claim.status == 'returned')
+        .firstOrNull;
+    final returnedAt = returnedClaim?.updatedAt;
     final message = activity.messageFor(item.id);
-    final chatClaim = activity.claim(message?.claimId);
+    final unreadClaim = activity.claim(message?.claimId);
+    final chatClaim = unreadClaim ?? (returned ? returnedClaim : pickup);
+    final active = !item.archived && !returned;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -284,10 +273,16 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             Text(
               item.archived
                   ? 'Hidden from Explore. Your history stays linked.'
+                  : item.status == 'returned'
+                  ? (returnedAt == null
+                        ? 'This item was returned.'
+                        : 'Returned on ${formatDate(returnedAt)}.')
                   : review > 0
                   ? '$review ownership ${review == 1 ? 'claim needs' : 'claims need'} review.'
-                  : pickup
-                  ? 'Coordinate pickup and confirm the return after handover.'
+                  : pickup?.status == 'ready'
+                  ? 'Confirm the return once the handover is complete.'
+                  : pickup != null
+                  ? 'Agree on a pickup time and campus location.'
                   : '${item.location} • ${formatDate(item.date)}',
             ),
             const SizedBox(height: 12),
@@ -297,28 +292,37 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               children: [
                 if (chatClaim != null)
                   FilledButton.icon(
-                    onPressed: () => _reply(activity, chatClaim),
+                    onPressed: () =>
+                        _open(ConversationScreen(claim: chatClaim)),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
-                    label: const Text('Reply'),
+                    label: Text(
+                      returned
+                          ? 'View conversation'
+                          : unreadClaim != null
+                          ? 'Reply'
+                          : 'Message about pickup',
+                    ),
                   ),
-                if (!item.archived && (review > 0 || pickup))
-                  FilledButton.icon(
+                if (active && (review > 0 || pickup != null))
+                  FilledButton.tonalIcon(
                     onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => ItemClaimsScreen(item: item),
-                        ),
+                      _open(
+                        ItemClaimsScreen(item: item, initialClaims: incoming),
                       );
                       unawaited(_seen(activity, item.id));
                     },
                     icon: const Icon(Icons.assignment_outlined),
                     label: Text(
-                      review > 0 ? 'Review claims ($review)' : 'Arrange pickup',
+                      review > 0
+                          ? 'Review claims ($review)'
+                          : 'Manage pickup & return',
                     ),
                   ),
                 OutlinedButton(
-                  onPressed: () => _view(activity, item.id, knownItem: item),
+                  onPressed: () {
+                    _open(ItemDetailsScreen(item: item));
+                    unawaited(_seen(activity, item.id));
+                  },
                   child: Text(item.archived ? 'View history' : 'View report'),
                 ),
               ],
@@ -340,28 +344,34 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
-          ClaimJourney(status: claim.status),
+          if (claim.status == 'returned')
+            const StatusChip(status: 'returned')
+          else
+            ClaimJourney(status: claim.status),
           const SizedBox(height: 12),
-          Text(claimGuidance(claim.status)),
+          Text(
+            claim.status == 'returned' && claim.updatedAt != null
+                ? 'Returned on ${formatDate(claim.updatedAt!)}.'
+                : claimGuidance(claim.status),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: () => _reply(activity, claim),
+                onPressed: () => _open(ConversationScreen(claim: claim)),
                 icon: const Icon(Icons.chat_bubble_outline_rounded),
                 label: Text(
-                  activity.hasUnreadMessage(claim.itemId)
+                  claim.status != 'returned' &&
+                          activity.hasUnreadMessage(claim.itemId)
                       ? 'Reply'
-                      : ['approved', 'ready'].contains(claim.status)
-                      ? 'Arrange pickup'
-                      : 'Message reporter',
+                      : claimConversationLabel(claim.status),
                 ),
               ),
               OutlinedButton(
-                onPressed: () => _view(activity, claim.itemId),
-                child: const Text('View report'),
+                onPressed: () => _open(ClaimStatusScreen(claim: claim)),
+                child: const Text('View claim details'),
               ),
             ],
           ),

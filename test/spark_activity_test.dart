@@ -9,6 +9,7 @@ import 'package:finditbsu_app/models/item_model.dart';
 import 'package:finditbsu_app/models/university_account.dart';
 import 'package:finditbsu_app/providers/activity_provider.dart';
 import 'package:finditbsu_app/screens/activity/my_activity_screen.dart';
+import 'package:finditbsu_app/screens/community/alerts_screen.dart';
 import 'package:finditbsu_app/services/activity_service.dart';
 import 'package:finditbsu_app/theme/app_theme.dart';
 
@@ -103,6 +104,39 @@ class FakeActivity extends ActivityService {
 
 Future<void> flush() => Future<void>.delayed(Duration.zero);
 void main() {
+  testWidgets('claim alert opens details while the read receipt is pending', (
+    tester,
+  ) async {
+    final service = FakeActivity()..pending = Completer<void>();
+    final activity = ActivityProvider(service: service)..bind('student');
+    final feed = service.feed('student');
+    feed.load();
+    feed.submitted.add([claim(status: 'ready')]);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: activity,
+        child: const MaterialApp(home: AlertsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your claim has an update'));
+    await tester.pumpAndSettle();
+    expect(find.text('Claim details'), findsOneWidget);
+    expect(find.text('Message about pickup'), findsOneWidget);
+    expect(service.writes, hasLength(1));
+    expect(service.pending!.isCompleted, isFalse);
+
+    feed.submitted.add([claim(status: 'returned')]);
+    await tester.pumpAndSettle();
+    expect(find.text('View conversation'), findsOneWidget);
+    expect(find.text('Message about pickup'), findsNothing);
+    expect(find.textContaining('Returned on '), findsOneWidget);
+
+    service.pending!.complete();
+    await tester.pumpWidget(const SizedBox.shrink());
+    activity.dispose();
+    await service.close();
+  });
   test(
     'live updates hide proof and only flag incoming messages and claim changes',
     () {

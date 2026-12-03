@@ -22,16 +22,28 @@ class ActivityProvider extends ChangeNotifier {
   List<ClaimModel> incoming = [], submitted = [];
   Map<String, Map<String, dynamic>> _ownerChats = {}, _claimantChats = {};
   Map<String, String> _reads = {};
+  List<ActivityEntry>? _entries;
   bool get isLoading => _pending.isNotEmpty;
   bool get hasError => _errors.isNotEmpty;
   List<ActivityEntry> get entries => _uid == null
-      ? []
-      : deriveActivity(
-          uid: _uid!,
-          incoming: incoming,
-          submitted: submitted,
-          conversations: {..._ownerChats, ..._claimantChats},
+      ? const []
+      : _entries ??= List.unmodifiable(
+          deriveActivity(
+            uid: _uid!,
+            incoming: incoming,
+            submitted: submitted,
+            conversations: {..._ownerChats, ..._claimantChats},
+          ),
         );
+  bool hasConversation(String claimId) =>
+      _ownerChats.containsKey(claimId) || _claimantChats.containsKey(claimId);
+  ItemModel? report(String id) {
+    for (final item in reports) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
   bool isUnread(ActivityEntry entry) => _reads[entry.id] != entry.version;
   int get unreadCount => entries.where(isUnread).length;
   ClaimModel? claim(String? id) {
@@ -67,6 +79,7 @@ class ActivityProvider extends ChangeNotifier {
     _ownerChats = {};
     _claimantChats = {};
     _reads = {};
+    _entries = null;
     _errors.clear();
     _pending.clear();
     if (uid != null) {
@@ -120,6 +133,7 @@ class ActivityProvider extends ChangeNotifier {
         (value) {
           if (_disposed || revision != _revision) return;
           update(value);
+          if (key != 'reads' && key != 'reports') _entries = null;
           _pending.remove(key);
           _errors.remove(key);
           notifyListeners();

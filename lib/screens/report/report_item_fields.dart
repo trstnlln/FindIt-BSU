@@ -189,6 +189,7 @@ class ReportLocationFields extends StatelessWidget {
     label: 'Custody / Where did you turn it over? (Optional)',
     icon: Icons.shield_outlined,
     options: custodyLocations,
+    labelForOption: custodyLocationLabel,
     onChanged: onCustodyChanged,
   );
 }
@@ -200,6 +201,7 @@ Widget _reportDropdown({
   required List<String> options,
   required ValueChanged<String?> onChanged,
   String? requiredMessage,
+  String Function(String)? labelForOption,
 }) {
   return DropdownButtonFormField<String>(
     initialValue: value,
@@ -211,7 +213,10 @@ Widget _reportDropdown({
     isExpanded: true,
     items: [
       for (final option in options)
-        DropdownMenuItem(value: option, child: Text(option)),
+        DropdownMenuItem(
+          value: option,
+          child: Text(labelForOption?.call(option) ?? option),
+        ),
     ],
     onChanged: onChanged,
     validator: requiredMessage == null

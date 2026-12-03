@@ -24,9 +24,15 @@ import 'possible_matches_section.dart';
 /// with options to submit an ownership claim, view incoming claims,
 /// see possible opposite-type matches, and mark items as returned.
 class ItemDetailsScreen extends StatefulWidget {
-  final ItemModel item;
+  final ItemModel? item;
+  final String? itemId;
+  String get _resolvedItemId => itemId ?? item!.id;
 
-  const ItemDetailsScreen({super.key, required this.item});
+  const ItemDetailsScreen({super.key, required ItemModel this.item})
+    : itemId = null;
+
+  const ItemDetailsScreen.byId({super.key, required String this.itemId})
+    : item = null;
 
   @override
   State<ItemDetailsScreen> createState() => _ItemDetailsScreenState();
@@ -34,8 +40,9 @@ class ItemDetailsScreen extends StatefulWidget {
 
 class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   final _itemService = ItemService();
+  final _claimService = ClaimService();
   late Stream<ItemModel?> _itemStream = _itemService.getItemStream(
-    widget.item.id,
+    widget._resolvedItemId,
   );
   String? _moderatorUid;
   Future<bool>? _moderatorAccess;
@@ -43,8 +50,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   @override
   void didUpdateWidget(covariant ItemDetailsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.item.id != oldWidget.item.id) {
-      _itemStream = _itemService.getItemStream(widget.item.id);
+    if (widget._resolvedItemId != oldWidget._resolvedItemId) {
+      _itemStream = _itemService.getItemStream(widget._resolvedItemId);
     }
   }
 
@@ -145,15 +152,37 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final itemService = _itemService;
-    final claimService = ClaimService();
+    final claimService = _claimService;
     final currentUser = context.watch<AuthProvider>().currentUser;
 
     // Listen to real-time updates for this specific item if it changes in Firestore
     return StreamBuilder<ItemModel?>(
-      key: ValueKey(item.id),
+      key: ValueKey(widget._resolvedItemId),
       stream: _itemStream,
       initialData: item,
       builder: (context, snapshot) {
+        if (item == null &&
+            snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Report details')),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (item == null && snapshot.hasError) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Report details')),
+            body: Center(
+              child: OutlinedButton(
+                onPressed: () => setState(
+                  () => _itemStream = _itemService.getItemStream(
+                    widget._resolvedItemId,
+                  ),
+                ),
+                child: const Text('Couldn’t load report. Try again'),
+              ),
+            ),
+          );
+        }
         if (snapshot.connectionState == ConnectionState.active &&
             snapshot.data == null) {
           return Scaffold(
@@ -206,7 +235,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
           );
         }
 
-        final currentItem = snapshot.data ?? item;
+        final currentItem = (snapshot.data ?? item)!;
         final isLost = currentItem.type.toLowerCase() == 'lost';
         final isOwner =
             currentUser != null && currentUser.id == currentItem.ownerId;
@@ -347,28 +376,32 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 CampusEntrance(child: ItemSummary(item: currentItem)),
                 const SizedBox(height: 16),
                 PickupDetails(item: currentItem),
-                const SizedBox(height: 16),
-                // ── Possible Matches Section ───────────────────────────────
-                PossibleMatchesSection(
-                  currentItem: currentItem,
-                  itemService: itemService,
-                  onOpenItem: (item) => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ItemDetailsScreen(item: item),
+                if (!currentItem.archived && currentItem.status == 'open') ...[
+                  const SizedBox(height: 16),
+                  PossibleMatchesSection(
+                    key: ValueKey(currentItem.type),
+                    currentItem: currentItem,
+                    itemService: itemService,
+                    onOpenItem: (item) => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ItemDetailsScreen(item: item),
+                      ),
                     ),
                   ),
-                ),
+                ],
 
                 const SizedBox(height: 20),
 
                 if (isOwner)
                   OwnerClaimActions(
+                    key: ValueKey((currentItem.id, currentItem.ownerId)),
                     item: currentItem,
                     claimService: claimService,
                     itemService: itemService,
                   )
                 else if (currentUser != null)
                   ClaimantPanel(
+                    key: ValueKey((currentItem.id, currentUser.id)),
                     item: currentItem,
                     user: currentUser,
                     claimService: claimService,

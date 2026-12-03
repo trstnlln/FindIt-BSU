@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/item_model.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/cached_image.dart';
@@ -202,7 +203,7 @@ class ItemSummary extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Custody Post: $custody',
+                          'Custody Post: ${custodyLocationLabel(custody)}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -211,7 +212,7 @@ class ItemSummary extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'This item is physically held at $custody. When claiming in person, present your official BatState-U Student/Faculty ID and mention this FindIt report.',
+                          'This item is physically held at ${custodyLocationLabel(custody)}. When claiming in person, present your official BatState-U Student/Faculty ID and mention this FindIt report.',
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.teal.shade900,

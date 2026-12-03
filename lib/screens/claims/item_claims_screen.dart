@@ -4,6 +4,7 @@ import '../../models/claim_model.dart';
 import '../../models/item_model.dart';
 import '../../services/claim_service.dart';
 import '../../services/item_service.dart';
+import '../../utils/helpers.dart';
 import '../../widgets/campus_motion.dart';
 import '../../widgets/campus_page.dart';
 import '../../widgets/empty_state_view.dart';
@@ -13,8 +14,15 @@ import 'incoming_claim_card.dart';
 /// and can approve or reject each claim.
 class ItemClaimsScreen extends StatefulWidget {
   final ItemModel item;
+  final String? focusedClaimId;
+  final List<ClaimModel>? initialClaims;
 
-  const ItemClaimsScreen({super.key, required this.item});
+  const ItemClaimsScreen({
+    super.key,
+    required this.item,
+    this.focusedClaimId,
+    this.initialClaims,
+  });
 
   @override
   State<ItemClaimsScreen> createState() => _ItemClaimsScreenState();
@@ -23,6 +31,11 @@ class ItemClaimsScreen extends StatefulWidget {
 class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
   final ClaimService _claimService = ClaimService();
   final ItemService _itemService = ItemService();
+  late final _item = _itemService.getItemStream(widget.item.id);
+  late final _claims = _claimService.getClaimsForItemStream(
+    widget.item.id,
+    ownerId: widget.item.ownerId,
+  );
   bool _isProcessing = false;
 
   Future<void> _approveClaim(ClaimModel claim) => _confirmAction(
@@ -112,9 +125,8 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(success);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$failureMessage: $error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$failureMessage: $error')));
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -143,7 +155,7 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
   Widget build(BuildContext context) {
     // Listen to real-time item status to reflect changes if approved
     return StreamBuilder<ItemModel?>(
-      stream: _itemService.getItemStream(widget.item.id),
+      stream: _item,
       initialData: widget.item,
       builder: (context, itemSnapshot) {
         final currentItem = itemSnapshot.data ?? widget.item;
@@ -168,12 +180,20 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
               if (_isProcessing) const LinearProgressIndicator(),
               Expanded(
                 child: StreamBuilder<List<ClaimModel>>(
-                  stream: _claimService.getClaimsForItemStream(
-                    currentItem.id,
-                    ownerId: currentItem.ownerId,
-                  ),
+                  stream: _claims,
+                  initialData: widget.initialClaims,
                   builder: (context, snapshot) {
-                    final claims = snapshot.data ?? [];
+                    final allClaims = snapshot.data ?? [];
+                    final focusedIndex = allClaims.indexWhere(
+                      (claim) => claim.id == widget.focusedClaimId,
+                    );
+                    final claims = focusedIndex > 0
+                        ? [
+                            allClaims[focusedIndex],
+                            ...allClaims.take(focusedIndex),
+                            ...allClaims.skip(focusedIndex + 1),
+                          ]
+                        : allClaims;
                     final hasList = !snapshot.hasError && claims.isNotEmpty;
                     final location = [
                       currentItem.location,
@@ -198,12 +218,30 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
                                       custody.trim().isNotEmpty &&
                                       custody !=
                                           'With Finder (Not Surrendered)')
-                                    'Custody: $custody',
+                                    'Custody: ${custodyLocationLabel(custody)}',
                                 ].join('\n'),
                               ),
                             ),
                           ),
                         ),
+                        if (currentItem.status == 'claimed' &&
+                            !currentItem.archived)
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: OutlinedButton.icon(
+                                onPressed: _isProcessing
+                                    ? null
+                                    : () => _confirmMarkAsReturned(currentItem),
+                                icon: const Icon(
+                                  Icons.assignment_turned_in_outlined,
+                                ),
+                                label: const Text(
+                                  'Confirm return after handover',
+                                ),
+                              ),
+                            ),
+                          ),
                         if (hasList)
                           SliverPadding(
                             padding: const EdgeInsets.all(16),
@@ -238,8 +276,7 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
                                 ? const EmptyStateView(
                                     icon: Icons.sync_problem_outlined,
                                     title: 'Couldn’t load claims',
-                                    subtitle:
-                                        'Check your connection and reopen this report to retry.',
+                                    subtitle: 'Check your connection and reopen this report to retry.',
                                   )
                                 : snapshot.connectionState ==
                                       ConnectionState.waiting
@@ -249,8 +286,7 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
                                 : const EmptyStateView(
                                     icon: Icons.inbox_rounded,
                                     title: 'No Claims Submitted Yet',
-                                    subtitle:
-                                        'When someone claims this item, their message and private proof will appear here.',
+                                    subtitle: 'When someone claims this item, their message and private proof will appear here.',
                                   ),
                           ),
                       ],

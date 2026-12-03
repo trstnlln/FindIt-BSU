@@ -60,6 +60,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   String? _errorMessage;
 
   Timer? _draftTimer;
+  AppLifecycleListener? _draftLifecycle;
   final _drafts = ReportDraftStore();
   String? _draftOwner;
   bool _checkedDraft = false;
@@ -81,6 +82,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     final uid = context.read<AuthProvider?>()?.currentUser?.id;
     if (uid == null) return;
     _draftOwner = uid;
+    _draftLifecycle = AppLifecycleListener(onHide: _saveDraft);
     for (final controller in [
       _titleController,
       _descriptionController,
@@ -148,8 +150,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         : null;
     final date = DateTime.tryParse(draft['date']?.toString() ?? '');
     if (date != null && !date.isAfter(DateTime.now())) _date = date;
-    _draftMessage =
-        'Your unfinished report was restored. Reattach photos and private verification details.';
+    _draftMessage = 'Your unfinished report was restored. Reattach photos and private verification details.';
   }
 
   void _scheduleDraft() {
@@ -179,6 +180,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
   @override
   void dispose() {
+    _draftLifecycle?.dispose();
     _draftTimer?.cancel();
     _saveDraft();
     _titleController.dispose();
@@ -198,10 +200,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final earliest = now.subtract(const Duration(days: 365));
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: now.subtract(const Duration(days: 365)),
+      firstDate: _date.isBefore(earliest) ? _date : earliest,
       lastDate: now,
       helpText: _type == 'lost'
           ? 'When did you lose it?'
@@ -228,9 +231,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FormatException
-                  ? e.message
-                  : 'Could not open a photo. Check camera or photo permissions and try again.',
+              e is FormatException ? e.message : 'Could not open a photo. Check camera or photo permissions and try again.',
             ),
           ),
         );
@@ -274,8 +275,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
     if (!context.read<AuthProvider>().hasCampusAccess) {
       setState(
-        () => _errorMessage =
-            'Sign in with a verified university account or an approved staff account to post reports.',
+        () => _errorMessage = 'Sign in with a verified university account or an approved staff account to post reports.',
       );
       return;
     }
@@ -361,6 +361,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             ? const Center(child: CircularProgressIndicator())
             : ReportTypePicker(
                 draftType: _type == null ? _savedDraftType : null,
+                draftTitle: _savedDraft?['title'] is String
+                    ? _savedDraft!['title'] as String
+                    : null,
                 onSelect: _selectType,
               ),
       );
@@ -381,9 +384,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               children: [
                 Text(
                   'Let’s bring it back.',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -504,9 +506,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
         elevation: 3,
-        shadowColor: Theme.of(
-          context,
-        ).colorScheme.primary.withValues(alpha: .28),
+        shadowColor: Theme.of(context).colorScheme.primary
+            .withValues(alpha: .28),
       ),
       child: isLoading
           ? const SizedBox(

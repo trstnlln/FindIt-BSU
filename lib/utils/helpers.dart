@@ -137,13 +137,20 @@ const List<String> campusLocations = [
 ];
 
 /// Custody/surrender locations where found items can be turned in.
+// Keep the stored name so existing office documents and reports still match.
+const _deansOffice = 'Dean\'s Office(Include )';
+
+String custodyLocationLabel(String location) => location == _deansOffice
+    ? "Dean's Office (Include the department)"
+    : location;
+
 const List<String> custodyLocations = [
   'With Finder (Not Surrendered)',
   'Gate 1 Guard Post',
   'Gate 2 Guard Post',
   'Gate 3 Guard Post',
   'SSC Office (Student Services)',
-  'Dean\'s Office(Include )',
+  _deansOffice,
   'Library Front Desk',
   'Gymnasium Office',
   'Campus Security Office',

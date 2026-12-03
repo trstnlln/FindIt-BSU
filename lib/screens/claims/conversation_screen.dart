@@ -21,14 +21,17 @@ class ConversationScreen extends StatefulWidget {
 class _ConversationScreenState extends State<ConversationScreen> {
   final _text = TextEditingController();
   final _service = ConversationService();
-  late Future<void> _ready;
+  Future<void>? _ready;
   late final _messages = _service.messages(widget.claim.id);
   bool _sending = false;
   String? _readMessage;
   @override
   void initState() {
     super.initState();
-    _ready = _service.open(widget.claim);
+    if (context.read<ActivityProvider?>()?.hasConversation(widget.claim.id) !=
+        true) {
+      _ready = _service.open(widget.claim);
+    }
   }
 
   @override
@@ -59,121 +62,135 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: campusPageBar(
-      context,
-      widget.claim.itemTitle.isEmpty
-          ? 'Private conversation'
-          : widget.claim.itemTitle,
-    ),
-    body: SafeArea(
-      top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: FutureBuilder(
-            future: _ready,
-            builder: (context, ready) {
-              if (ready.hasError) {
-                return EmptyStateView(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Could not open this conversation.',
-                  subtitle: 'Check your connection and try again.',
-                  actionButton: OutlinedButton(
-                    onPressed: () =>
-                        setState(() => _ready = _service.open(widget.claim)),
-                    child: const Text('Try again'),
-                  ),
-                );
-              }
-              if (ready.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              return Column(
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 10, 16, 2),
-                    child: CampusCallout(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'Private conversation',
-                      message:
-                          'Arrange a handover at an agreed campus office. Never send passwords or pay to recover an item.',
+  Widget build(BuildContext context) {
+    final status =
+        context.select(
+          (ActivityProvider? activity) =>
+              activity?.claim(widget.claim.id)?.status,
+        ) ??
+        widget.claim.status;
+    final returned = status == 'returned';
+    return Scaffold(
+      appBar: campusPageBar(
+        context,
+        widget.claim.itemTitle.isEmpty
+            ? 'Private conversation'
+            : widget.claim.itemTitle,
+      ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: FutureBuilder(
+              future: _ready,
+              builder: (context, ready) {
+                if (ready.hasError) {
+                  return EmptyStateView(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: 'Could not open this conversation.',
+                    subtitle: 'Check your connection and try again.',
+                    actionButton: OutlinedButton(
+                      onPressed: () =>
+                          setState(() => _ready = _service.open(widget.claim)),
+                      child: const Text('Try again'),
                     ),
-                  ),
-                  Expanded(
-                    child: StreamBuilder(
-                      stream: _messages,
-                      builder: (context, snapshot) {
-                        if (snapshot.hasError) {
-                          return const EmptyStateView(
-                            icon: Icons.chat_bubble_outline_rounded,
-                            title: 'Messages are unavailable',
-                            subtitle: 'Reopen this conversation to retry.',
-                          );
-                        }
-                        if (!snapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        final docs = snapshot.data!.docs;
-                        if (docs.isNotEmpty &&
-                            docs.first.data()['senderId'] !=
-                                FirebaseAuth.instance.currentUser?.uid &&
-                            _readMessage != docs.first.id) {
-                          _readMessage = docs.first.id;
-                          WidgetsBinding.instance.addPostFrameCallback((
-                            _,
-                          ) async {
-                            if (!mounted) return;
-                            try {
-                              await context
-                                  .read<ActivityProvider>()
-                                  .markMessageRead(
-                                    widget.claim.id,
-                                    docs.first.id,
-                                  );
-                            } catch (_) {
-                              if (mounted) _readMessage = null;
-                            }
-                          });
-                        }
-                        if (docs.isEmpty) {
-                          return const EmptyStateView(
-                            icon: Icons.forum_outlined,
-                            title: 'Start a private conversation',
-                            subtitle:
-                                'Use the message box below to discuss this claim.',
-                          );
-                        }
-                        return ListView.builder(
-                          reverse: true,
-                          padding: const EdgeInsets.all(16),
-                          itemCount: docs.length,
-                          itemBuilder: (context, index) {
-                            final data = docs[index].data();
-                            final mine =
-                                data['senderId'] ==
-                                FirebaseAuth.instance.currentUser?.uid;
-                            return _MessageBubble(
-                              text: data['text'] as String? ?? '',
-                              sentAt: parseDocumentDate(data['sentAt']),
-                              mine: mine,
+                  );
+                }
+                if (_ready != null &&
+                    ready.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+                      child: CampusCallout(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Private conversation',
+                        message: returned
+                            ? 'This item was returned. You can still read the conversation here.'
+                            : 'Arrange a handover at an agreed campus office. Never send passwords or pay to recover an item.',
+                      ),
+                    ),
+                    Expanded(
+                      child: StreamBuilder(
+                        stream: _messages,
+                        builder: (context, snapshot) {
+                          if (snapshot.hasError) {
+                            return const EmptyStateView(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              title: 'Messages are unavailable',
+                              subtitle: 'Reopen this conversation to retry.',
                             );
-                          },
-                        );
-                      },
+                          }
+                          if (!snapshot.hasData) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          final docs = snapshot.data!.docs;
+                          if (docs.isNotEmpty &&
+                              docs.first.data()['senderId'] !=
+                                  FirebaseAuth.instance.currentUser?.uid &&
+                              _readMessage != docs.first.id) {
+                            _readMessage = docs.first.id;
+                            WidgetsBinding.instance.addPostFrameCallback((
+                              _,
+                            ) async {
+                              if (!mounted) return;
+                              try {
+                                await context
+                                    .read<ActivityProvider>()
+                                    .markMessageRead(
+                                      widget.claim.id,
+                                      docs.first.id,
+                                    );
+                              } catch (_) {
+                                if (mounted) _readMessage = null;
+                              }
+                            });
+                          }
+                          if (docs.isEmpty) {
+                            return EmptyStateView(
+                              icon: Icons.forum_outlined,
+                              title: returned
+                                  ? 'No messages'
+                                  : 'Start a private conversation',
+                              subtitle: returned
+                                  ? 'No messages were sent for this claim.'
+                                  : 'Use the message box below to discuss this claim.',
+                            );
+                          }
+                          return ListView.builder(
+                            reverse: true,
+                            padding: const EdgeInsets.all(16),
+                            itemCount: docs.length,
+                            itemBuilder: (context, index) {
+                              final data = docs[index].data();
+                              final mine =
+                                  data['senderId'] ==
+                                  FirebaseAuth.instance.currentUser?.uid;
+                              return _MessageBubble(
+                                text: data['text'] as String? ?? '',
+                                sentAt: parseDocumentDate(data['sentAt']),
+                                mine: mine,
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  _buildComposer(context),
-                ],
-              );
-            },
+                    if (!returned) _buildComposer(context),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _buildComposer(BuildContext context) {
     final colors = Theme.of(context).colorScheme;

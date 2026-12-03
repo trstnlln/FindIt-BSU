@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/item_model.dart';
+import '../utils/helpers.dart';
 
 /// Office hours come from campus-managed records; do not invent schedules.
 class PickupDetails extends StatelessWidget {
@@ -29,7 +30,7 @@ class PickupDetails extends StatelessWidget {
             Text(
               withFinder
                   ? 'The finder is holding this item. Agree on a staffed campus handover point after your claim is approved.'
-                  : 'Reported custody: $office',
+                  : 'Reported custody: ${custodyLocationLabel(office)}',
             ),
             const SizedBox(height: 8),
             if (!withFinder)
