@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finditbsu_app/models/item_model.dart';
+import 'package:finditbsu_app/models/user_model.dart';
+import 'package:finditbsu_app/screens/details/claim_form_bottom_sheet.dart';
 import 'package:finditbsu_app/theme/app_theme.dart';
 import 'package:finditbsu_app/widgets/campus_header.dart';
 import 'package:finditbsu_app/widgets/campus_report_feed.dart';
@@ -32,6 +34,42 @@ Widget host(Widget child, {double scale = 1}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('lost reports accept finder responses without ownership proof', (
+    tester,
+  ) async {
+    final user = UserModel(
+      id: 'responder',
+      name: 'Test student',
+      email: 'student@g.batstate-u.edu.ph',
+      role: 'student',
+      createdAt: DateTime(2026),
+    );
+    await tester.pumpWidget(
+      host(
+        ClaimFormBottomSheet(
+          item: report().copyWith(type: 'lost'),
+          currentUser: user,
+        ),
+      ),
+    );
+    expect(find.text('I Found This Item'), findsOneWidget);
+    expect(find.text('Send Finder Response'), findsOneWidget);
+    expect(find.text('Ownership proof'), findsNothing);
+
+    await tester.pumpWidget(
+      host(
+        ClaimFormBottomSheet(
+          key: const ValueKey('found'),
+          item: report(),
+          currentUser: user,
+        ),
+      ),
+    );
+    expect(find.text('Claim This Item'), findsOneWidget);
+    expect(find.text('Submit Claim'), findsOneWidget);
+    expect(find.text('Ownership proof'), findsOneWidget);
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets(
       'campus header and cards fit narrow screens at text scale $scale',

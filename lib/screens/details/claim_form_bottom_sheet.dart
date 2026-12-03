@@ -24,7 +24,7 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   final _messageController = TextEditingController();
   final _proofController = TextEditingController();
-  final ClaimService _claimService = ClaimService();
+  late final ClaimService _claimService = ClaimService();
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -32,6 +32,8 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
   List<String> _questions = [];
   final List<TextEditingController> _answerControllers = [];
   bool _loadingQuestions = false;
+
+  bool get _isLost => widget.item.type.toLowerCase() == 'lost';
 
   /// Extra verification applies to found money and wallets/bags.
   bool get _needsVerification =>
@@ -144,7 +146,7 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
     )) {
       setState(
         () => _errorMessage =
-            'Sign in with a university account or an approved staff account to claim an item.',
+            'Sign in with a university account or an approved staff account to reply to a report.',
       );
       return;
     }
@@ -173,7 +175,9 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Claim submitted for "${widget.item.title}"! The owner will review your verification.',
+            _isLost
+                ? 'Finder response sent for "${widget.item.title}".'
+                : 'Claim submitted for "${widget.item.title}"! The owner will review your verification.',
           ),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -183,7 +187,11 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
       );
     } catch (e) {
       if (mounted) {
-        setState(() => _errorMessage = 'Failed to submit claim: $e');
+        setState(
+          () => _errorMessage = _isLost
+              ? 'Could not send your finder response: $e'
+              : 'Failed to submit claim: $e',
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -244,7 +252,7 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Claim This Item',
+                          _isLost ? 'I Found This Item' : 'Claim This Item',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -275,7 +283,9 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'To prevent false claims, provide a message and specific details that only the true owner would know.',
+                  _isLost
+                      ? 'Tell the reporter where you found the item and how they can arrange pickup.'
+                      : 'To prevent false claims, provide a message and specific details that only the true owner would know.',
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
@@ -292,13 +302,16 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
               TextFormField(
                 controller: _messageController,
                 maxLength: 2000,
-                textInputAction: TextInputAction.next,
+                textInputAction: _isLost
+                    ? TextInputAction.done
+                    : TextInputAction.next,
                 textCapitalization: TextCapitalization.sentences,
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: 'Message to reporter',
-                  hintText:
-                      'e.g. When and where you lost it, or your contact preference...',
+                  hintText: _isLost
+                      ? 'e.g. Found it near the library entrance and left it at the front desk.'
+                      : 'e.g. When and where you lost it, or your contact preference...',
                   alignLabelWithHint: true,
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(bottom: 40),
@@ -317,7 +330,8 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
               ),
               const SizedBox(height: 16),
 
-              if (widget.item.verificationQuestion != null &&
+              if (!_isLost &&
+                  widget.item.verificationQuestion != null &&
                   widget.item.verificationQuestion!.trim().isNotEmpty) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -363,37 +377,38 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
               ],
 
               // 2. Secret Proof Field ("Something only the owner would know")
-              TextFormField(
-                controller: _proofController,
-                maxLength: 2000,
-                textInputAction: TextInputAction.done,
-                textCapitalization: TextCapitalization.sentences,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: 'Ownership proof',
-                  helperText: 'Describe a detail only the owner knows.',
-                  helperMaxLines: 2,
-                  hintText:
-                      'e.g. Lock screen photo, specific sticker, item contents, serial number, unique mark...',
-                  alignLabelWithHint: true,
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.only(bottom: 40),
-                    child: Icon(Icons.vpn_key_rounded),
+              if (!_isLost)
+                TextFormField(
+                  controller: _proofController,
+                  maxLength: 2000,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Ownership proof',
+                    helperText: 'Describe a detail only the owner knows.',
+                    helperMaxLines: 2,
+                    hintText:
+                        'e.g. Lock screen photo, specific sticker, item contents, serial number, unique mark...',
+                    alignLabelWithHint: true,
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.only(bottom: 40),
+                      child: Icon(Icons.vpn_key_rounded),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please describe something only the true owner would know.';
+                    }
+                    if (val.trim().length < 5) {
+                      return 'Please provide more details (at least 5 characters).';
+                    }
+                    return null;
+                  },
                 ),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Please describe something only the true owner would know.';
-                  }
-                  if (val.trim().length < 5) {
-                    return 'Please provide more details (at least 5 characters).';
-                  }
-                  return null;
-                },
-              ),
               const SizedBox(height: 12),
 
               // Error banner
@@ -432,7 +447,9 @@ class _ClaimFormBottomSheetState extends State<ClaimFormBottomSheet> {
                       )
                     : const Icon(Icons.send_rounded),
                 label: Text(
-                  _isSubmitting ? 'Submitting Claim…' : 'Submit Claim',
+                  _isLost
+                      ? (_isSubmitting ? 'Sending…' : 'Send Finder Response')
+                      : (_isSubmitting ? 'Submitting Claim…' : 'Submit Claim'),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 style: FilledButton.styleFrom(

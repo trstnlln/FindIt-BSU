@@ -23,6 +23,7 @@ class ClaimantPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLost = item.type.toLowerCase() == 'lost';
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     return StreamBuilder<ClaimModel?>(
@@ -51,14 +52,16 @@ class ClaimantPanel extends StatelessWidget {
             case 'rejected':
               claimBadgeColor = colorScheme.error;
               claimIcon = Icons.cancel_rounded;
-              statusMsg =
-                  'Your claim was reviewed and was not approved by the poster.';
+              statusMsg = isLost
+                  ? 'The reporter could not confirm this match.'
+                  : 'Your claim was reviewed and was not approved by the poster.';
               break;
             default:
               claimBadgeColor = Colors.orange.shade800;
               claimIcon = Icons.hourglass_top_rounded;
-              statusMsg =
-                  'Your claim has been submitted. The poster is reviewing your secret verification proof.';
+              statusMsg = isLost
+                  ? 'The reporter has received your message and can contact you privately.'
+                  : 'Your claim has been submitted. The poster is reviewing your secret verification proof.';
           }
 
           return Card(
@@ -92,7 +95,7 @@ class ClaimantPanel extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Your Claim Status: ${existingClaim.status.toUpperCase()}',
+                          '${isLost ? 'Finder Response' : 'Your Claim Status'}: ${existingClaim.status.toUpperCase()}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: claimBadgeColor,
@@ -134,7 +137,9 @@ class ClaimantPanel extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'This item is marked as ${item.status.toUpperCase()} and cannot be claimed.',
+                    isLost
+                        ? 'This report is no longer accepting finder responses.'
+                        : 'This item is marked as ${item.status.toUpperCase()} and cannot be claimed.',
                     style: TextStyle(
                       fontSize: 13,
                       color: colorScheme.onSurfaceVariant,
@@ -146,13 +151,14 @@ class ClaimantPanel extends StatelessWidget {
           );
         }
 
-        // Item is open and current user hasn't claimed yet — Show "Claim This Item"
         return FilledButton.icon(
           onPressed: () => _openClaimForm(context, item, user),
-          icon: const Icon(Icons.verified_user_rounded),
-          label: const Text(
-            'Claim This Item',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          icon: Icon(
+            isLost ? Icons.inventory_2_outlined : Icons.verified_user_rounded,
+          ),
+          label: Text(
+            isLost ? 'I Found This Item' : 'Claim This Item',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
@@ -170,7 +176,7 @@ class ClaimantPanel extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
-            'Sign in with a university account or an approved staff account to claim an item.',
+            'Sign in with a university account or an approved staff account to reply to a report.',
           ),
           backgroundColor: Theme.of(context).colorScheme.error,
           behavior: SnackBarBehavior.floating,
