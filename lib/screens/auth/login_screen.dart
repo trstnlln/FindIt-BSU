@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/university_sign_in_button.dart';
 import '../../widgets/form_error_banner.dart';
 import 'recovery_guide.dart';
+import 'login_email_fields.dart';
 import 'register_screen.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/campus_surfaces.dart';
@@ -289,50 +290,22 @@ class _LoginScreenState extends State<LoginScreen>
                                           curve: Curves.easeOutCubic,
                                           alignment: Alignment.topCenter,
                                           child: _showEmailForm
-                                              ? Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment
-                                                          .stretch,
-                                                  children: [
-                                                    const SizedBox(height: 20),
-                                                    Text(
-                                                      'Use your FindIt-BSU password, not your Google password.',
-                                                      style: theme
-                                                          .textTheme
-                                                          .bodySmall,
-                                                    ),
-                                                    const SizedBox(height: 16),
-
-                                                    // Email field
-                                                    _buildEmailField(
-                                                      colorScheme,
-                                                    ),
-                                                    const SizedBox(height: 16),
-
-                                                    // Password field
-                                                    _buildPasswordField(
-                                                      colorScheme,
-                                                    ),
-                                                    const SizedBox(height: 12),
-
-                                                    Align(
-                                                      alignment:
-                                                          Alignment.centerRight,
-                                                      child: TextButton(
-                                                        onPressed: isLoading
-                                                            ? null
-                                                            : _resetPassword,
-                                                        child: const Text(
-                                                          'Forgot password?',
-                                                        ),
+                                              ? LoginEmailFields(
+                                                  emailController:
+                                                      _emailController,
+                                                  passwordController:
+                                                      _passwordController,
+                                                  obscurePassword:
+                                                      _obscurePassword,
+                                                  isLoading: isLoading,
+                                                  onTogglePassword: () =>
+                                                      setState(
+                                                        () => _obscurePassword =
+                                                            !_obscurePassword,
                                                       ),
-                                                    ),
-                                                    // Login button
-                                                    _buildLoginButton(
-                                                      isLoading,
-                                                      colorScheme,
-                                                    ),
-                                                  ],
+                                                  onResetPassword:
+                                                      _resetPassword,
+                                                  onSubmit: _submit,
                                                 )
                                               : const SizedBox(
                                                   width: double.infinity,
@@ -428,86 +401,4 @@ class _LoginScreenState extends State<LoginScreen>
       ],
     );
   }
-
-  Widget _buildEmailField(ColorScheme colorScheme) {
-    return TextFormField(
-      controller: _emailController,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      autocorrect: false,
-      autofillHints: const [AutofillHints.email],
-      decoration: InputDecoration(
-        labelText: 'Email address',
-        hintText: 'Your email address',
-        prefixIcon: const Icon(Icons.email_outlined),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return 'Please enter your email.';
-        }
-        final email = value.trim().toLowerCase();
-        final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-        if (!emailRegex.hasMatch(email)) {
-          return 'Please enter a valid email address.';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildPasswordField(ColorScheme colorScheme) {
-    return TextFormField(
-      controller: _passwordController,
-      obscureText: _obscurePassword,
-      autofillHints: const [AutofillHints.password],
-      textInputAction: TextInputAction.done,
-      onFieldSubmitted: (_) => _submit(),
-      decoration: InputDecoration(
-        labelText: 'Password',
-        prefixIcon: const Icon(Icons.lock_outlined),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        suffixIcon: IconButton(
-          icon: Icon(
-            _obscurePassword
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-          ),
-          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-          tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-        ),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter your password.';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildLoginButton(bool isLoading, ColorScheme colorScheme) {
-    return FilledButton(
-      onPressed: isLoading ? null : _submit,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      child: isLoading
-          ? const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Colors.white,
-              ),
-            )
-          : const Text(
-              'Log In',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-    );
-  }
 }
-
-/// A short introduction to the recovery process before students sign in.

@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../../services/photo_upload.dart';
 
 Future<ImageSource?> chooseReportPhotoSource(BuildContext context) {
   return showModalBottomSheet<ImageSource>(
@@ -74,4 +78,23 @@ Future<ImageSource?> chooseReportPhotoSource(BuildContext context) {
       ),
     ),
   );
+}
+
+Future<({XFile file, Uint8List bytes})?> pickReportPhoto(
+  ImagePicker picker,
+  ImageSource source,
+) async {
+  final file = await picker.pickImage(
+    source: source,
+    maxWidth: 1024,
+    maxHeight: 1024,
+    imageQuality: 75,
+  );
+  if (file == null) return null;
+  if (await file.length() > 5 * 1024 * 1024) {
+    throw const FormatException('Choose a photo smaller than 5 MB.');
+  }
+  final bytes = await file.readAsBytes();
+  validateReportPhoto(bytes);
+  return (file: file, bytes: bytes);
 }

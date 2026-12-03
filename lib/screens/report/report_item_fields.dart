@@ -219,3 +219,35 @@ Widget _reportDropdown({
         : (value) => (value?.isEmpty ?? true) ? requiredMessage : null,
   );
 }
+
+class ReportDateField extends StatelessWidget {
+  const ReportDateField({
+    super.key,
+    required this.date,
+    required this.isLost,
+    required this.onPick,
+  });
+
+  final DateTime date;
+  final bool isLost;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final dateText = '${date.month}/${date.day}/${date.year}';
+
+    return InkWell(
+      onTap: onPick,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: isLost ? 'Date lost' : 'Date found',
+          prefixIcon: const Icon(Icons.calendar_today_rounded),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(dateText, style: TextStyle(color: colorScheme.onSurface)),
+      ),
+    );
+  }
+}

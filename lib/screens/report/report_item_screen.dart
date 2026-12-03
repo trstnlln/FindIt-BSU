@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'dart:async';
 
 import '../../services/report_draft_store.dart';
-import '../../services/photo_upload.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -178,25 +177,12 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   /// using built-in quality and dimension constraints.
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final pickedFile = await _picker.pickImage(
-        source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 75, // Compress image before upload
-      );
-
-      if (pickedFile != null) {
-        if (await pickedFile.length() > 5 * 1024 * 1024) {
-          throw const FormatException('Choose a photo smaller than 5 MB.');
-        }
-        final bytes = await pickedFile.readAsBytes();
-        validateReportPhoto(bytes);
-        if (!mounted) return;
-        setState(() {
-          _selectedImage = pickedFile;
-          _selectedImageBytes = bytes;
-        });
-      }
+      final photo = await pickReportPhoto(_picker, source);
+      if (photo == null || !mounted) return;
+      setState(() {
+        _selectedImage = photo.file;
+        _selectedImageBytes = photo.bytes;
+      });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -385,7 +371,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                       setState(() => _custodyLocation = value),
                 ),
                 const SizedBox(height: 16),
-                _buildDatePicker(colorScheme),
+                ReportDateField(
+                  date: _date,
+                  isLost: _type == 'lost',
+                  onPick: _pickDate,
+                ),
                 const SizedBox(height: 16),
 
                 // ── Photo Upload Section ────────────────────────────────
@@ -471,23 +461,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-      ),
-    );
-  }
-
-  Widget _buildDatePicker(ColorScheme colorScheme) {
-    final dateText = '${_date.month}/${_date.day}/${_date.year}';
-
-    return InkWell(
-      onTap: _pickDate,
-      borderRadius: BorderRadius.circular(12),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: _type == 'lost' ? 'Date lost' : 'Date found',
-          prefixIcon: const Icon(Icons.calendar_today_rounded),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        child: Text(dateText, style: TextStyle(color: colorScheme.onSurface)),
       ),
     );
   }
