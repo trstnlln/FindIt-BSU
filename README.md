@@ -1,22 +1,25 @@
 # FindIt BSU
 
 A Flutter lost-and-found app for the Batangas State University Alangilan campus.
-The refreshed design uses Spartan red and white, with a shared search-pin
-logo and Android, iOS, and web icons.
+
+[Open FindIt BSU](https://finditbsu.web.app/)
 
 ## Using the app
 
 - Explore shows open reports by default. Use the Status filter for claimed or
   returned reports. Use Category to find bags, electronics, and IDs or cards.
-- Report item starts with a Lost or Found choice. **Resume draft** restores
-  saved report details on the same device. Reattach photos and re-enter private
-  verification details before submitting.
+- Report item starts with a Lost or Found choice. Each choice restores its own
+  saved draft and attached photo on the same device. Photos are uploaded when
+  you submit. Re-enter private verification details before submitting.
 - Open reports show possible matches and explain which category, location, or
   title keywords matched.
 - My Activity shows the next step for claims, pickup, and return confirmation.
   Returned items remain in history with their chats and recorded return dates.
+- Private chats show the sent date and time below each message with a saved
+  timestamp, in the device's local time.
 - The bell opens the alerts inbox. Message alerts open the conversation and
   claim alerts open the relevant claim. Live in-app alerts work on Firebase Spark.
+- The app shows a notice when it loses its internet connection.
 
 Open the [hosted web app](https://finditbsu.web.app/) on a phone. In Safari on
 iPhone, use **Share → Add to Home Screen**. In Chrome on Android, use
@@ -24,23 +27,15 @@ iPhone, use **Share → Add to Home Screen**. In Chrome on Android, use
 
 ## Development
 
-Use Flutter **3.47.9** (Dart **3.13.7**) or a compatible newer stable release.
-The cloud setup installed this SDK at `/workspace/.tools/flutter`.
+Use Flutter **3.47.9** (Dart **3.13.7**) or a compatible newer SDK. Run these
+commands from the repository root, where `pubspec.yaml` is located.
 
 ```sh
-export PATH="/workspace/.tools/flutter/bin:$PATH"
-# These writable cache paths are useful in the managed cloud environment.
-export PUB_CACHE=/workspace/.cache/pub
-export XDG_CONFIG_HOME=/workspace/.config
 flutter pub get --enforce-lockfile
 flutter analyze
 flutter test
-flutter build web
-flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080
+flutter run -d chrome
 ```
-
-Use the existing checkout in cloud tasks; do not create a Git worktree unless
-explicitly requested. Servers must be restarted in each new task.
 
 The Firebase configuration is in `lib/firebase_options.dart`. Email/password
 sign-in must be enabled for the configured project. Campus access requires a
@@ -75,22 +70,22 @@ logs for negative tests are expected.
 
 ## Firebase Hosting release
 
-From the repository root, an authorized Firebase maintainer can build and
-deploy the Spark-compatible web app. Example for Windows PowerShell:
+Deploy the tested Firestore rules and indexes before releasing the web build.
+The rules allow five-character descriptions, and the indexes support Explore
+pagination. Wait until the new indexes are ready in the Firebase console.
+
+```sh
+firebase deploy --only "firestore:rules,firestore:indexes" --project finditbsu
+```
+
+Hosting serves `build/web` using the checked-in `firebase.json`. From the
+repository root, a Firebase maintainer can build and deploy the web app using
+Windows PowerShell.
 
 ```powershell
 flutter build web --release
 if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
-'{"hosting":{"public":"build/web","ignore":["**/.*"],"rewrites":[{"source":"**","destination":"/index.html"}]}}' |
-  Set-Content -Encoding ascii .\firebase.hosting.json
-firebase deploy --only hosting --project finditbsu --config .\firebase.hosting.json
-```
-
-For a fresh project or a release with Firestore rule changes, review and test
-the rules before deploying them separately:
-
-```sh
-firebase deploy --only firestore:rules --project finditbsu
+firebase deploy --only hosting --project finditbsu
 ```
 
 Lock-screen push notifications need a configured sender. See

@@ -248,11 +248,24 @@ class _MessageBubble extends StatelessWidget {
   final DateTime sentAt;
   final bool mine;
 
+  String? _timestampLabel(BuildContext context) {
+    if (sentAt.millisecondsSinceEpoch == 0) return null;
+    final local = sentAt.toLocal();
+    final formats = MaterialLocalizations.of(context);
+    final date = formats.formatShortDate(local);
+    final time = formats.formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '$date · $time';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final ink = mine ? colors.onPrimary : colors.onSurface;
+    final timestamp = _timestampLabel(context);
     return LayoutBuilder(
       builder: (context, constraints) => Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -284,12 +297,10 @@ class _MessageBubble extends StatelessWidget {
                 text,
                 style: theme.textTheme.bodyMedium?.copyWith(color: ink),
               ),
-              if (sentAt.millisecondsSinceEpoch != 0) ...[
+              if (timestamp != null) ...[
                 const SizedBox(height: 3),
                 Text(
-                  MaterialLocalizations.of(
-                    context,
-                  ).formatTimeOfDay(TimeOfDay.fromDateTime(sentAt.toLocal())),
+                  timestamp,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: mine
                         ? ink.withValues(alpha: .86)

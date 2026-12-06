@@ -47,7 +47,7 @@ class _EditReportScreenState extends State<EditReportScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Could not save. Use a title of at least 3 characters and a description of at least 10, then check your connection.',
+          () => _error = 'Could not save. Use a title of at least 3 characters and a description of at least 5, then check your connection.',
         );
       }
     } finally {

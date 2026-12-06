@@ -372,31 +372,39 @@ void main() {
 
     await tester.pumpWidget(report());
     await tester.pumpAndSettle();
-    expect(find.text('Resume your saved found report.'), findsOneWidget);
-    expect(find.text('Resume draft'), findsOneWidget);
+    expect(find.text('Saved found report available.'), findsOneWidget);
+    expect(find.text('Resume draft'), findsNothing);
     await tester.tap(find.text('I lost an item'));
     await tester.pumpAndSettle();
-    expect(find.text('Date lost'), findsOneWidget);
     expect(find.text('Saved notebook'), findsNothing);
-    expect(find.text('Submit Lost Report'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-    expect((await drafts.load('u1'))?['title'], 'Saved notebook');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Item title'),
+      'Lost calculator',
+    );
 
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(report());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Resume draft'));
+
+    await tester.tap(find.text('I found an item'));
     await tester.pumpAndSettle();
     expect(find.text('Saved notebook'), findsOneWidget);
     expect(find.text('Submit Found Report'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Item title'),
+      'Found notebook',
+    );
+
     await tester.tap(find.text('Change report type'));
     await tester.pumpAndSettle();
     expect(find.byType(TextFormField), findsNothing);
     await tester.tap(find.text('I lost an item'));
     await tester.pumpAndSettle();
-    expect(find.text('Saved notebook'), findsOneWidget);
+    expect(find.text('Lost calculator'), findsOneWidget);
+    expect(find.text('Found notebook'), findsNothing);
     expect(find.text('Submit Lost Report'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 550));
     await tester.pumpWidget(const SizedBox.shrink());
+    expect((await drafts.load('u1'))['found']?['title'], 'Found notebook');
   });
 
   testWidgets('long item details fit a narrow screen with large text', (

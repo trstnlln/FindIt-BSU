@@ -151,14 +151,20 @@ class ItemService {
 
   // ─── Streams (Real-time) ──────────────────────────────────────────────────
 
+  Query<Map<String, dynamic>> exploreReports(String type, String status) {
+    var query = FirebaseFirestore.instance
+        .collection('items')
+        .where('type', isEqualTo: type);
+    if (status != 'all') query = query.where('status', isEqualTo: status);
+    return query.orderBy('createdAt', descending: true);
+  }
+
   /// Real-time stream of items, optionally filtered by `type` ('lost' or 'found').
   /// Results are sorted newest first by `createdAt`.
   Stream<List<ItemModel>> getItemsStream({String? type}) {
-    Query query = _itemsRef;
-    if (type != null) {
-      query = query.where('type', isEqualTo: type);
-    }
-
+    final query = type == null
+        ? _itemsRef
+        : _itemsRef.where('type', isEqualTo: type);
     return query.snapshots().map((snapshot) {
       final items = snapshot.docs
           .map(
@@ -318,9 +324,9 @@ class ItemService {
     required String location,
     String? custodyLocation,
   }) async {
-    if (title.trim().length < 3 || description.trim().length < 10) {
+    if (title.trim().length < 3 || description.trim().length < 5) {
       throw Exception(
-        'Add a title and a description of at least 10 characters.',
+        'Use at least 3 characters for the title and 5 for the description.',
       );
     }
     await _itemsRef.doc(itemId).update({

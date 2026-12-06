@@ -82,7 +82,7 @@ service cloud.firestore {
         request.resource.data.date is int && request.resource.data.date >= 0 && request.resource.data.date <= request.time.toMillis() + 86400000 &&
         request.resource.data.createdAt is int && request.resource.data.createdAt >= 0 && request.resource.data.createdAt <= request.time.toMillis() + 300000 &&
         request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120 &&
-        request.resource.data.description is string && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000;
+        request.resource.data.description is string && request.resource.data.description.size() >= 5 && request.resource.data.description.size() <= 2000;
       allow update: if ownsItem(itemId) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','location','custodyLocation','status','updatedAt','approvedClaimId']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['location']) ||
@@ -94,7 +94,7 @@ service cloud.firestore {
           : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approvedClaimId'])) &&
         request.resource.data.status in ['open','claimed','returned'] &&
         request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120 &&
-        request.resource.data.description is string && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000 &&
+        request.resource.data.description is string && request.resource.data.description.size() >= 5 && request.resource.data.description.size() <= 2000 &&
         ((resource.data.status == 'open' && request.resource.data.status in ['open','claimed','returned']) ||
          (resource.data.status == 'claimed' && request.resource.data.status in ['claimed','returned']) ||
          (resource.data.status == 'returned' && request.resource.data.status == 'returned'));

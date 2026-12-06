@@ -1,14 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/item_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/item_service.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/alerts_bell.dart';
 import '../../widgets/campus_header.dart';
-import '../../widgets/campus_report_feed.dart';
 import '../../widgets/campus_surfaces.dart';
+import 'explore_result_tab.dart';
 import 'explore_search_header.dart';
 
 class ExploreFeed extends StatefulWidget {
@@ -20,13 +21,8 @@ class ExploreFeed extends StatefulWidget {
 
 class _ExploreFeedState extends State<ExploreFeed> {
   final ItemService _itemService = ItemService();
-  late Stream<List<ItemModel>> _lostItems = _itemService.getItemsStream(
-    type: 'lost',
-  );
-  late Stream<List<ItemModel>> _foundItems = _itemService.getItemsStream(
-    type: 'found',
-  );
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   String _searchQuery = '';
   String? _selectedCategory;
@@ -36,18 +32,25 @@ class _ExploreFeedState extends State<ExploreFeed> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _retryFeed() {
-    setState(() {
-      _lostItems = _itemService.getItemsStream(type: 'lost');
-      _foundItems = _itemService.getItemsStream(type: 'found');
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    if (query.isEmpty) {
+      if (_searchQuery.isNotEmpty) setState(() => _searchQuery = '');
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) setState(() => _searchQuery = query);
     });
   }
 
   void _resetFilters() {
+    _searchDebounce?.cancel();
     _searchController.clear();
     setState(() {
       _searchQuery = '';
@@ -189,25 +192,27 @@ class _ExploreFeedState extends State<ExploreFeed> {
           ),
           const SliverToBoxAdapter(child: CampusWelcome()),
           SliverToBoxAdapter(
-            child: ExploreSearchHeader(
-              searchController: _searchController,
-              searchQuery: _searchQuery,
-              selectedCategory: _selectedCategory,
-              selectedLocation: _selectedLocation,
-              selectedStatus: _selectedStatus,
-              selectedDate: _selectedDate,
-              onSearchChanged: (value) =>
-                  setState(() => _searchQuery = value.trim()),
-              onCategoryChanged: (value) =>
-                  setState(() => _selectedCategory = value),
-              onClearLocation: () => setState(() => _selectedLocation = null),
-              onClearStatus: () => setState(() => _selectedStatus = null),
-              onClearDate: () => setState(() => _selectedDate = null),
-              onPickCategory: _showCategoryPicker,
-              onPickLocation: _showLocationPicker,
-              onPickStatus: _showStatusPicker,
-              onPickDate: _pickDate,
-              onReset: _resetFilters,
+            child: ValueListenableBuilder(
+              valueListenable: _searchController,
+              builder: (context, input, _) => ExploreSearchHeader(
+                searchController: _searchController,
+                searchQuery: input.text.trim(),
+                selectedCategory: _selectedCategory,
+                selectedLocation: _selectedLocation,
+                selectedStatus: _selectedStatus,
+                selectedDate: _selectedDate,
+                onSearchChanged: _onSearchChanged,
+                onCategoryChanged: (value) =>
+                    setState(() => _selectedCategory = value),
+                onClearLocation: () => setState(() => _selectedLocation = null),
+                onClearStatus: () => setState(() => _selectedStatus = null),
+                onClearDate: () => setState(() => _selectedDate = null),
+                onPickCategory: _showCategoryPicker,
+                onPickLocation: _showLocationPicker,
+                onPickStatus: _showStatusPicker,
+                onPickDate: _pickDate,
+                onReset: _resetFilters,
+              ),
             ),
           ),
           SliverPersistentHeader(
@@ -224,17 +229,16 @@ class _ExploreFeedState extends State<ExploreFeed> {
         body: TabBarView(
           children: [
             for (final type in ['lost', 'found'])
-              CampusReportFeed(
+              ExploreResultTab(
                 key: ValueKey(type),
-                itemsStream: type == 'lost' ? _lostItems : _foundItems,
+                itemService: _itemService,
                 type: type,
-                searchQuery: _searchQuery,
-                selectedCategory: _selectedCategory,
-                selectedLocation: _selectedLocation,
-                selectedStatus: _selectedStatus,
-                selectedDate: _selectedDate,
+                query: _searchQuery,
+                category: _selectedCategory,
+                location: _selectedLocation,
+                status: _selectedStatus,
+                date: _selectedDate,
                 onResetFilters: _resetFilters,
-                onRetry: _retryFeed,
               ),
           ],
         ),

@@ -7,13 +7,13 @@ class ReportTypePicker extends StatelessWidget {
   const ReportTypePicker({
     super.key,
     required this.onSelect,
-    this.draftType,
-    this.draftTitle,
+    this.hasLostDraft = false,
+    this.hasFoundDraft = false,
   });
 
   final ValueChanged<String> onSelect;
-  final String? draftType;
-  final String? draftTitle;
+  final bool hasLostDraft;
+  final bool hasFoundDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -31,24 +31,11 @@ class ReportTypePicker extends StatelessWidget {
                 children: [
                   Text('What happened?', style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 18),
-                  if (draftType case final String savedType) ...[
-                    _ReportTypeOption(
-                      icon: Icons.edit_document,
-                      title: 'Resume draft',
-                      description: draftTitle?.trim().isNotEmpty == true
-                          ? draftTitle!
-                          : savedType == 'found'
-                          ? 'Saved found report'
-                          : 'Saved lost report',
-                      onTap: () => onSelect(savedType),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
                   _ReportTypeOption(
                     icon: Icons.search_rounded,
                     title: 'I lost an item',
-                    description: draftType == 'lost'
-                        ? 'Resume your saved lost report.'
+                    description: hasLostDraft
+                        ? 'Saved lost report available.'
                         : 'Ask the campus community to help you find it.',
                     onTap: () => onSelect('lost'),
                   ),
@@ -56,8 +43,8 @@ class ReportTypePicker extends StatelessWidget {
                   _ReportTypeOption(
                     icon: Icons.inventory_2_outlined,
                     title: 'I found an item',
-                    description: draftType == 'found'
-                        ? 'Resume your saved found report.'
+                    description: hasFoundDraft
+                        ? 'Saved found report available.'
                         : 'Post what you found so its owner can claim it.',
                     onTap: () => onSelect('found'),
                   ),

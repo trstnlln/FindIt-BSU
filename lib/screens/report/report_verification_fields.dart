@@ -65,24 +65,36 @@ class VerificationQuestionField extends StatelessWidget {
   }
 }
 
+class ReportVerificationInput {
+  final _amount = TextEditingController();
+  final _condition = TextEditingController();
+  final _firstQuestion = TextEditingController();
+  final _firstAnswer = TextEditingController();
+  final _secondQuestion = TextEditingController();
+  final _secondAnswer = TextEditingController();
+
+  List<TextEditingController> get controllers => [
+    _amount,
+    _condition,
+    _firstQuestion,
+    _firstAnswer,
+    _secondQuestion,
+    _secondAnswer,
+  ];
+
+  Map<String, Object> toMap() => {
+    'exactAmount': _amount.text.trim(),
+    'foundCondition': _condition.text.trim(),
+    'questions': [_firstQuestion.text.trim(), _secondQuestion.text.trim()],
+    'answers': [_firstAnswer.text.trim(), _secondAnswer.text.trim()],
+  };
+}
+
 /// Private fields for reporting found money or wallets.
 class PrivateVerificationFields extends StatelessWidget {
-  const PrivateVerificationFields({
-    super.key,
-    required this.amountController,
-    required this.conditionController,
-    required this.q1Controller,
-    required this.a1Controller,
-    required this.q2Controller,
-    required this.a2Controller,
-  });
+  const PrivateVerificationFields({super.key, required this.input});
 
-  final TextEditingController amountController;
-  final TextEditingController conditionController;
-  final TextEditingController q1Controller;
-  final TextEditingController a1Controller;
-  final TextEditingController q2Controller;
-  final TextEditingController a2Controller;
+  final ReportVerificationInput input;
 
   @override
   Widget build(BuildContext context) {
@@ -123,32 +135,32 @@ class PrivateVerificationFields extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _secureField(
-            amountController,
+            input._amount,
             'Exact amount / contents',
             'e.g. 2 x P500, 1 x P100',
           ),
           const SizedBox(height: 12),
           _secureField(
-            conditionController,
+            input._condition,
             'How was it found?',
             'e.g. inside a brown envelope, folded',
           ),
           const SizedBox(height: 12),
           _secureField(
-            q1Controller,
+            input._firstQuestion,
             'Question 1 for the claimer',
             'e.g. How much money was it?',
           ),
           const SizedBox(height: 12),
-          _secureField(a1Controller, 'Correct answer 1', 'Kept private'),
+          _secureField(input._firstAnswer, 'Correct answer 1', 'Kept private'),
           const SizedBox(height: 12),
           _secureField(
-            q2Controller,
+            input._secondQuestion,
             'Question 2 for the claimer',
             'e.g. What was it kept in?',
           ),
           const SizedBox(height: 12),
-          _secureField(a2Controller, 'Correct answer 2', 'Kept private'),
+          _secureField(input._secondAnswer, 'Correct answer 2', 'Kept private'),
         ],
       ),
     );

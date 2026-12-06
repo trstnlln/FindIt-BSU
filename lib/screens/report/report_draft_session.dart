@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../services/report_draft_store.dart';
 
-/// Saves the public form fields for one report screen.
+/// Saves the public form fields and photo for one report screen.
 class ReportDraftSession {
   ReportDraftSession(this._uid, this._snapshot) {
     _lifecycle = AppLifecycleListener(onHide: _save);
@@ -15,17 +15,16 @@ class ReportDraftSession {
   final _store = ReportDraftStore();
   late final AppLifecycleListener _lifecycle;
   Timer? _timer;
-  Future<void> _pendingWrite = Future.value();
   bool _hasEdits = false;
   bool _submitted = false;
 
   bool get hasEdits => _hasEdits;
 
-  Future<Map<String, dynamic>?> load() async {
+  Future<Map<String, Map<String, dynamic>>> load() async {
     try {
       return await _store.load(_uid);
     } catch (_) {
-      return null;
+      return {};
     }
   }
 
@@ -36,25 +35,37 @@ class ReportDraftSession {
     _timer = Timer(const Duration(milliseconds: 500), _save);
   }
 
-  void _save() {
-    if (!_hasEdits || _submitted) return;
-    _timer?.cancel();
-    final draft = _snapshot();
-    _pendingWrite = _pendingWrite.then((_) async {
-      try {
-        await _store.save(_uid, draft);
-      } catch (_) {
-        // The form remains usable even if local draft storage fails.
-      }
-    });
+  Future<bool> savePhotoChange() async {
+    if (_submitted) return true;
+    _hasEdits = true;
+    try {
+      await _persist();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  Future<void> clearAfterSubmission() async {
+  Future<void> _persist() {
+    _timer?.cancel();
+    return _store.save(_uid, _snapshot());
+  }
+
+  void _save() {
+    if (!_hasEdits || _submitted) return;
+    unawaited(_persist().catchError((Object _) {}));
+  }
+
+  void finishEditingType() {
+    _save();
+    _hasEdits = false;
+  }
+
+  Future<void> clearAfterSubmission(String type) async {
     _submitted = true;
     _timer?.cancel();
-    await _pendingWrite;
     try {
-      await _store.clear(_uid);
+      await _store.clear(_uid, type);
     } catch (_) {
       // The report is already submitted.
     }

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+import 'package:hive_ce/hive.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:finditbsu_app/services/photo_upload.dart';
@@ -74,6 +76,50 @@ void main() {
     },
   );
 
+  test(
+    'draft photos persist separately and can be replaced or removed',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final directory = await Directory.systemTemp.createTemp('report-draft-');
+      addTearDown(() async {
+        await Hive.close();
+        await directory.delete(recursive: true);
+      });
+      final lostPhoto = Uint8List.fromList([255, 216, 255, 1]);
+      final foundPhoto = Uint8List.fromList([255, 216, 255, 2]);
+      final replacement = Uint8List.fromList([255, 216, 255, 3]);
+      var drafts = ReportDraftStore(photoDirectory: directory.path);
+      await drafts.save('student', {'type': 'lost', 'photoBytes': lostPhoto});
+      await drafts.save('student', {'type': 'found', 'photoBytes': foundPhoto});
+
+      await Hive.close();
+      drafts = ReportDraftStore(photoDirectory: directory.path);
+      final restored = await drafts.load('student');
+      expect(restored['lost']?['photoBytes'], orderedEquals(lostPhoto));
+      expect(restored['found']?['photoBytes'], orderedEquals(foundPhoto));
+      expect(await drafts.load('other'), isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString('report-draft-v2:lost:student'),
+        isNot(contains('photoBytes')),
+      );
+
+      await drafts.save('student', {'type': 'lost', 'photoBytes': replacement});
+      expect(
+        (await drafts.load('student'))['lost']?['photoBytes'],
+        orderedEquals(replacement),
+      );
+      await Hive.close();
+      drafts = ReportDraftStore(photoDirectory: directory.path);
+      await drafts.clear('student', 'found');
+      await Hive.close();
+      await drafts.save('student', {'type': 'lost', 'photoBytes': null});
+      final remaining = await drafts.load('student');
+      expect(remaining.keys, ['lost']);
+      expect(remaining['lost']?['photoBytes'], isNull);
+    },
+  );
+
   test('photo validation checks actual bytes and limits size', () {
     expect(
       validateReportPhoto(Uint8List.fromList([255, 216, 255, 0])).mime,
@@ -107,11 +153,14 @@ void main() {
     expect(values.every((v) => v >= 0 && v <= 1), isTrue);
   });
   test(
-    'drafts restore per user without persisting private verification or photos',
+    'legacy and current drafts restore independently by user and type',
     () async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        'report-draft-v1:student': '{"type":"found","title":"Legacy wallet"}',
+      });
       final drafts = ReportDraftStore();
       await drafts.save('student', {
+        'type': 'lost',
         'title': 'Calculator',
         'description': 'Black calculator',
         'exactAmount': '500',
@@ -119,13 +168,16 @@ void main() {
         'photoBytes': [1, 2, 3],
       });
       final restored = await drafts.load('student');
-      expect(restored?['title'], 'Calculator');
-      expect(restored?.containsKey('answers'), isFalse);
-      expect(restored?.containsKey('exactAmount'), isFalse);
-      expect(restored?.containsKey('photoBytes'), isFalse);
-      expect(await drafts.load('other'), isNull);
-      await drafts.clear('student');
-      expect(await drafts.load('student'), isNull);
+      expect(restored['found']?['title'], 'Legacy wallet');
+      expect(restored['lost']?['title'], 'Calculator');
+      expect(restored['lost']?.containsKey('answers'), isFalse);
+      expect(restored['lost']?.containsKey('exactAmount'), isFalse);
+      expect(restored['lost']?.containsKey('photoBytes'), isFalse);
+      expect(await drafts.load('other'), isEmpty);
+      await drafts.clear('student', 'lost');
+      expect((await drafts.load('student')).keys, ['found']);
+      await drafts.clear('student', 'found');
+      expect(await drafts.load('student'), isEmpty);
     },
   );
   test(

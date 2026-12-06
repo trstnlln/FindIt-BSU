@@ -4,18 +4,22 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/campus_motion.dart';
+import 'report_photo_source.dart';
 
 class ReportPhotoField extends StatelessWidget {
   const ReportPhotoField({
     super.key,
     required this.previewBytes,
-    required this.onChoose,
-    required this.onRemove,
+    required this.onChanged,
   });
 
   final Uint8List? previewBytes;
-  final VoidCallback onChoose;
-  final VoidCallback onRemove;
+  final ValueChanged<Uint8List?> onChanged;
+
+  Future<void> _choose(BuildContext context) async {
+    final bytes = await chooseReportPhoto(context);
+    if (bytes != null && context.mounted) onChanged(bytes);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,7 @@ class ReportPhotoField extends StatelessWidget {
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: onChoose,
+                  onPressed: () => _choose(context),
                   icon: const Icon(Icons.edit_outlined, size: 16),
                   label: const Text('Change'),
                 ),
@@ -75,7 +79,7 @@ class ReportPhotoField extends StatelessWidget {
                         size: 20,
                       ),
                       tooltip: 'Remove photo',
-                      onPressed: onRemove,
+                      onPressed: () => onChanged(null),
                     ),
                   ),
                 ),
@@ -88,7 +92,7 @@ class ReportPhotoField extends StatelessWidget {
 
     // No photo selected — show tap-to-upload area
     return InkWell(
-      onTap: onChoose,
+      onTap: () => _choose(context),
       borderRadius: BorderRadius.circular(14),
       child: CustomPaint(
         foregroundPainter: _PhotoOutline(colorScheme.primary),

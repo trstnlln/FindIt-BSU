@@ -7,7 +7,7 @@ import '../../widgets/form_error_banner.dart';
 import 'recovery_guide.dart';
 import 'login_email_fields.dart';
 import 'register_screen.dart';
-import '../../widgets/brand_logo.dart';
+import 'login_branding.dart';
 import '../../widgets/campus_surfaces.dart';
 
 /// University Google sign-in with an optional email/password fallback.
@@ -93,8 +93,7 @@ class _LoginScreenState extends State<LoginScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          error ??
-              'If an account exists, a reset link has been sent. Check your email inbox.',
+          error ?? 'If an account exists, a reset link has been sent. Check your email inbox.',
         ),
       ),
     );
@@ -177,35 +176,7 @@ class _LoginScreenState extends State<LoginScreen>
                             children: [
                               SizedBox(height: compact ? 0 : 12),
 
-                              // ── Logo & Branding ──────────────────────────────────
-                              _buildLogo(colorScheme, compact: compact),
-                              SizedBox(height: compact ? 20 : 24),
-                              Text(
-                                'Lost things.',
-                                style: theme.textTheme.headlineMedium?.copyWith(
-                                  fontSize: compact ? 32 : 35,
-                                  height: 1.12,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -1.2,
-                                ),
-                              ),
-                              Text(
-                                'Found together.',
-                                style: theme.textTheme.headlineMedium?.copyWith(
-                                  fontSize: compact ? 32 : 35,
-                                  height: 1.12,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -1.2,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Your campus community for finding what matters.',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
+                              LoginBranding(compact: compact),
                               SizedBox(height: compact ? 20 : 28),
 
                               // ── Form Card ────────────────────────────────────────
@@ -270,9 +241,8 @@ class _LoginScreenState extends State<LoginScreen>
                                             onPressed: isLoading
                                                 ? null
                                                 : () {
-                                                    FocusScope.of(
-                                                      context,
-                                                    ).unfocus();
+                                                    FocusScope.of(context)
+                                                        .unfocus();
                                                     setState(() {
                                                       _showEmailForm =
                                                           !_showEmailForm;
@@ -363,42 +333,6 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ),
       ),
-    );
-  }
-
-  // ─── Widget Helpers ─────────────────────────────────────────────────────
-
-  Widget _buildLogo(ColorScheme colorScheme, {required bool compact}) {
-    return Row(
-      children: [
-        BrandLogo(size: compact ? 48 : 54),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'FindIt BSU',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: colorScheme.primary,
-                  letterSpacing: -.7,
-                ),
-              ),
-              Text(
-                'ALANGILAN CAMPUS',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.4,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

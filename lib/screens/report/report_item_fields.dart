@@ -107,8 +107,8 @@ class ReportItemFields extends StatelessWidget {
         if (value == null || value.trim().isEmpty) {
           return 'Please describe the item.';
         }
-        if (value.trim().length < 10) {
-          return 'Description must be at least 10 characters.';
+        if (value.trim().length < 5) {
+          return 'Description must be at least 5 characters.';
         }
         return null;
       },

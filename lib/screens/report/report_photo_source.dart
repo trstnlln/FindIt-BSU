@@ -5,7 +5,24 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../services/photo_upload.dart';
 
-Future<ImageSource?> chooseReportPhotoSource(BuildContext context) {
+Future<Uint8List?> chooseReportPhoto(BuildContext context) async {
+  final source = await _chooseSource(context);
+  if (source == null || !context.mounted) return null;
+  try {
+    return await _pickPhoto(source);
+  } catch (error) {
+    if (context.mounted) {
+      final message = error is FormatException
+          ? error.message
+          : 'Could not open a photo. Check camera or photo permissions and try again.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+    return null;
+  }
+}
+
+Future<ImageSource?> _chooseSource(BuildContext context) {
   return showModalBottomSheet<ImageSource>(
     context: context,
     shape: const RoundedRectangleBorder(
@@ -28,9 +45,8 @@ Future<ImageSource?> chooseReportPhotoSource(BuildContext context) {
             ),
             Text(
               'Upload Item Photo',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
@@ -80,11 +96,8 @@ Future<ImageSource?> chooseReportPhotoSource(BuildContext context) {
   );
 }
 
-Future<({XFile file, Uint8List bytes})?> pickReportPhoto(
-  ImagePicker picker,
-  ImageSource source,
-) async {
-  final file = await picker.pickImage(
+Future<Uint8List?> _pickPhoto(ImageSource source) async {
+  final file = await ImagePicker().pickImage(
     source: source,
     maxWidth: 1024,
     maxHeight: 1024,
@@ -96,5 +109,5 @@ Future<({XFile file, Uint8List bytes})?> pickReportPhoto(
   }
   final bytes = await file.readAsBytes();
   validateReportPhoto(bytes);
-  return (file: file, bytes: bytes);
+  return bytes;
 }

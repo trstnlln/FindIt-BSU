@@ -34,6 +34,13 @@ test('anonymous and non-campus users cannot submit reports', async () => {
   const outsider = env.authenticatedContext('finder', { email: 'finder@gmail.com' }).firestore();
   await assertFails(setDoc(doc(outsider, 'items/new'), item));
 });
+test('new reports and edits require a description of at least five characters', async () => {
+  const report = doc(db('finder'), 'items/short-description');
+  await assertFails(setDoc(report, { ...item, description: 'Keys' }));
+  await assertSucceeds(setDoc(report, { ...item, description: 'Watch' }));
+  await assertFails(updateDoc(report, { description: 'Keys' }));
+  await assertSucceeds(updateDoc(report, { description: 'Pouch' }));
+});
 test('claimant cannot approve a claim, forge an owner, or claim their own item', async () => {
   await assertFails(updateDoc(doc(db('student'), 'claims/claim'), { status: 'approved' }));
   await assertFails(setDoc(doc(db('student'), 'claims/forged'), { ...claim, ownerId: 'someone-else' }));

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../models/item_model.dart';
 import '../../utils/helpers.dart';
-import '../../widgets/cached_image.dart';
+import 'item_custody_card.dart';
+import 'item_photo_card.dart';
 
 class ItemSummary extends StatelessWidget {
   const ItemSummary({super.key, required this.item});
@@ -171,122 +172,13 @@ class ItemSummary extends StatelessWidget {
 
         if (hasCustody) ...[
           const SizedBox(height: 16),
-          Card(
-            elevation: 0,
-            color: Colors.teal.shade50,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.teal.shade300),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.shield_rounded,
-                    color: Colors.teal.shade800,
-                    size: 28,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Surrendered to Campus Custody',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: Colors.teal.shade900,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Custody Post: ${custodyLocationLabel(custody)}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.teal.shade800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'This item is physically held at ${custodyLocationLabel(custody)}. When claiming in person, present your official BatState-U Student/Faculty ID and mention this FindIt report.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.teal.shade900,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ItemCustodyCard(custody: custody),
         ],
 
         const SizedBox(height: 16),
 
-        // ── Item Photo Card (if photo uploaded) ────────────────────
         if (hasPhoto) ...[
-          Card(
-            elevation: 0,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
-              side: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-            ),
-            child: InkWell(
-              onTap: () => _showFullscreenImage(context, item.photoUrl!),
-              child: Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  CachedImage(
-                    imageUrl: item.photoUrl,
-                    height: 245,
-                    width: double.infinity,
-                    borderRadius: 20,
-                    fit: BoxFit.cover,
-                  ),
-                  Container(
-                    margin: const EdgeInsets.all(12),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.fullscreen_rounded,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Tap to enlarge',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ItemPhotoCard(imageUrl: item.photoUrl!),
           const SizedBox(height: 16),
         ],
 
@@ -411,39 +303,6 @@ class ItemSummary extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  void _showFullscreenImage(BuildContext context, String imageUrl) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            InteractiveViewer(
-              clipBehavior: Clip.none,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(imageUrl, fit: BoxFit.contain),
-              ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.black.withValues(alpha: 0.7),
-                ),
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
-                onPressed: () => Navigator.of(ctx).pop(),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

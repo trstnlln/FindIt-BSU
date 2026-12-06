@@ -194,6 +194,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                       ),
                               )
                             : ListView.separated(
+                                key: const PageStorageKey('my-reports'),
                                 padding: const EdgeInsets.all(16),
                                 itemCount: visibleReports.length,
                                 separatorBuilder: (_, i) =>
@@ -214,6 +215,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                 subtitle: 'Your ownership requests and their next steps appear here.',
                               )
                             : ListView.separated(
+                                key: const PageStorageKey('my-claims'),
                                 padding: const EdgeInsets.all(16),
                                 itemCount: visibleClaims.length,
                                 separatorBuilder: (_, i) =>

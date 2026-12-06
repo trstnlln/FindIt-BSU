@@ -11,6 +11,7 @@ import 'providers/activity_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'widgets/brand_logo.dart';
+import 'widgets/offline_notice.dart';
 import 'services/crash_reporting.dart';
 import 'screens/auth/verify_email_screen.dart';
 
@@ -76,6 +77,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        builder: (context, child) => OfflineNotice(child: child!),
         home: Scaffold(
           body: SafeArea(
             child: Center(
@@ -131,16 +133,18 @@ class FindItApp extends StatelessWidget {
       theme: AppTheme.light,
       // Firebase's web emulator adds a fixed footer. Reserve space so it
       // cannot cover message inputs or send buttons in local testing.
-      builder: (context, child) => BackendSetup.useEmulators
-          ? Padding(
-              padding: EdgeInsets.only(bottom: kIsWeb ? 64 : 0),
-              child: Banner(
-                message: 'LOCAL TEST',
-                location: BannerLocation.topEnd,
-                child: child!,
-              ),
-            )
-          : child!,
+      builder: (context, child) => OfflineNotice(
+        child: BackendSetup.useEmulators
+            ? Padding(
+                padding: EdgeInsets.only(bottom: kIsWeb ? 64 : 0),
+                child: Banner(
+                  message: 'LOCAL TEST',
+                  location: BannerLocation.topEnd,
+                  child: child!,
+                ),
+              )
+            : child!,
+      ),
 
       // ── Auth Gate ────────────────────────────────────────────────────────
       // Watches AuthProvider to decide which screen to show.

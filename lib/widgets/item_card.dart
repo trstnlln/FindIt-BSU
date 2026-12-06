@@ -4,6 +4,7 @@ import '../models/item_model.dart';
 import '../screens/details/item_details_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/helpers.dart';
+import '../utils/report_thumbnail.dart';
 import 'cached_image.dart';
 import 'status_chip.dart';
 
@@ -77,7 +78,10 @@ class ItemCard extends StatelessWidget {
                       constraints.maxWidth < 270 ||
                       MediaQuery.textScalerOf(context).scale(14) > 21;
                   final image = CachedImage(
-                    imageUrl: item.photoUrl,
+                    imageUrl: reportThumbnailUrl(
+                      item.photoUrl,
+                      size: stacked ? 384 : 240,
+                    ),
                     width: stacked ? constraints.maxWidth : 92,
                     height: stacked ? 130 : 100,
                     borderRadius: 16,
