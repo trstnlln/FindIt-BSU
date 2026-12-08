@@ -3,28 +3,39 @@ import 'package:provider/provider.dart';
 
 import '../../models/activity_entry.dart';
 import '../../models/claim_model.dart';
+import '../../models/item_model.dart';
 import '../../providers/activity_provider.dart';
-import '../../utils/helpers.dart';
+import '../../utils/handover_details.dart';
 import '../../widgets/campus_page.dart';
 import '../../widgets/claim_journey.dart';
 import '../../widgets/status_chip.dart';
 import '../details/item_details_screen.dart';
 import 'conversation_screen.dart';
 
-class ClaimStatusScreen extends StatelessWidget {
+class ClaimStatusScreen extends StatefulWidget {
   const ClaimStatusScreen({super.key, required this.claim});
 
   final ClaimModel claim;
 
   @override
+  State<ClaimStatusScreen> createState() => _ClaimStatusScreenState();
+}
+
+class _ClaimStatusScreenState extends State<ClaimStatusScreen> {
+  late final Stream<ItemModel?> _pickupItem = context
+      .read<ActivityProvider>()
+      .service
+      .reportById(widget.claim.itemId);
+
+  @override
   Widget build(BuildContext context) {
+    final claim = widget.claim;
     final current =
         context.select(
           (ActivityProvider activity) => activity.claim(claim.id),
         ) ??
         claim;
     final returned = current.status == 'returned';
-    final date = current.updatedAt;
     return Scaffold(
       appBar: campusPageBar(context, 'Claim details'),
       body: ListView(
@@ -40,11 +51,14 @@ class ClaimStatusScreen extends StatelessWidget {
             child: StatusChip(status: current.status),
           ),
           const SizedBox(height: 12),
-          Text(
-            returned && date != null
-                ? 'Returned on ${formatDate(date)}.'
-                : claimGuidance(current.status),
-          ),
+          if (current.status == 'ready')
+            StreamBuilder<ItemModel?>(
+              stream: _pickupItem,
+              builder: (context, snapshot) =>
+                  Text(claimStatusMessage(current, item: snapshot.data)),
+            )
+          else
+            Text(claimStatusMessage(current)),
           if (!returned) ...[
             const SizedBox(height: 20),
             ClaimJourney(status: current.status),

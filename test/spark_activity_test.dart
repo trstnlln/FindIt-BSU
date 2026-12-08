@@ -79,6 +79,9 @@ class FakeActivity extends ActivityService {
   @override
   Stream<List<ItemModel>> reports(String uid) => feed(uid).reports.stream;
   @override
+  Stream<ItemModel?> reportById(String id) =>
+      Stream.value(report(id).copyWith(custodyLocation: 'Library Front Desk'));
+  @override
   Stream<List<ClaimModel>> incoming(String uid) => feed(uid).incoming.stream;
   @override
   Stream<List<ClaimModel>> submitted(String uid) => feed(uid).submitted.stream;
@@ -123,6 +126,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Claim details'), findsOneWidget);
     expect(find.text('Message about pickup'), findsOneWidget);
+    expect(
+      find.textContaining('Ready for pickup at Library Front Desk.'),
+      findsOneWidget,
+    );
     expect(service.writes, hasLength(1));
     expect(service.pending!.isCompleted, isFalse);
 
@@ -130,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('View conversation'), findsOneWidget);
     expect(find.text('Message about pickup'), findsNothing);
-    expect(find.textContaining('Returned on '), findsOneWidget);
+    expect(find.text('Returned on Nov 2, 2026.'), findsOneWidget);
 
     service.pending!.complete();
     await tester.pumpWidget(const SizedBox.shrink());

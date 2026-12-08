@@ -10,7 +10,9 @@ class PickupDetails extends StatelessWidget {
   const PickupDetails({super.key, required this.item});
   @override
   Widget build(BuildContext context) {
-    if (item.type != 'found') return const SizedBox.shrink();
+    if (item.type != 'found' || item.status != 'open' || item.archived) {
+      return const SizedBox.shrink();
+    }
     final office = item.custodyLocation;
     final withFinder =
         office == null ||

@@ -389,7 +389,7 @@ void main() {
     await tester.tap(find.text('I found an item'));
     await tester.pumpAndSettle();
     expect(find.text('Saved notebook'), findsOneWidget);
-    expect(find.text('Submit Found Report'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Review report'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Item title'),
       'Found notebook',
@@ -402,7 +402,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lost calculator'), findsOneWidget);
     expect(find.text('Found notebook'), findsNothing);
-    expect(find.text('Submit Lost Report'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Review report'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     expect((await drafts.load('u1'))['found']?['title'], 'Found notebook');
   });

@@ -12,6 +12,7 @@ import 'report_draft_session.dart';
 import 'report_item_fields.dart';
 import 'report_form_sections.dart';
 import 'report_photo_field.dart';
+import 'report_review_screen.dart';
 import 'report_type_picker.dart';
 import 'report_verification_fields.dart';
 
@@ -59,7 +60,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   String? _custodyLocation; // where surrendered (e.g. Guard Post)
   DateTime _date = DateTime.now(); // default to today
   Uint8List? _selectedImageBytes;
-  String? _errorMessage;
+  bool _reviewing = false;
 
   ReportDraftSession? _draft;
   bool _checkedDraft = false;
@@ -115,7 +116,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       _custodyLocation = null;
       _selectedImageBytes = null;
       _date = DateTime.now();
-      _errorMessage = null;
       _draftMessage = null;
       if (_savedDrafts[type] case final draft?) {
         _restoreDraftFields(draft);
@@ -211,93 +211,95 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _submit() async {
+  Future<void> _review() async {
     final type = _type;
-    if (type == null || context.read<ItemProvider>().isLoading) return;
-    // Hide keyboard
+    if (type == null || _reviewing) return;
     FocusScope.of(context).unfocus();
-
-    // Clear previous error
-    setState(() => _errorMessage = null);
-
     if (!_formKey.currentState!.validate()) return;
 
-    final authProvider = context.read<AuthProvider>();
-    final itemProvider = context.read<ItemProvider>();
-
-    final user = authProvider.currentUser;
-    if (user == null) {
-      setState(
-        () => _errorMessage = 'User session expired. Please log in again.',
-      );
-      return;
-    }
-
-    if (!authProvider.hasCampusAccess) {
-      setState(
-        () => _errorMessage = 'Sign in with a verified university account or an approved staff account to post reports.',
-      );
-      return;
-    }
-
-    final error = await itemProvider.reportItem(
-      ownerId: user.id,
+    final ownerId = context.read<AuthProvider?>()?.currentUser?.id;
+    final report = ReportPreview(
       type: type,
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       category: _category!,
       location: _campusLocation!,
-      specificLocation: _specificLocationController.text.trim().isNotEmpty
-          ? _specificLocationController.text.trim()
-          : null,
-      custodyLocation: _type == 'found' && _custodyLocation != null
-          ? _custodyLocation
-          : null,
-      verificationQuestion:
-          _type == 'found' &&
-              _verificationQuestionController.text.trim().isNotEmpty
-          ? _verificationQuestionController.text.trim()
+      specificLocation: _optionalText(_specificLocationController),
+      custodyLocation: type == 'found' ? _custodyLocation : null,
+      verificationQuestion: type == 'found'
+          ? _optionalText(_verificationQuestionController)
           : null,
       date: _date,
-      imageFile: switch (_selectedImageBytes) {
+      photoBytes: _selectedImageBytes,
+    );
+    final privateDetails = _needsSecurity ? _verification.toMap() : null;
+    _reviewing = true;
+    final posted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReportReviewScreen(
+          report: report,
+          onPost: () => _post(report, ownerId, privateDetails),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _reviewing = false;
+    if (posted != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          report.isLost
+              ? 'Lost item report submitted!'
+              : 'Found item report submitted!',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    Navigator.of(context).pop();
+  }
+
+  String? _optionalText(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  Future<String?> _post(
+    ReportPreview report,
+    String? ownerId,
+    Map<String, dynamic>? privateDetails,
+  ) async {
+    final auth = context.read<AuthProvider?>();
+    if (auth == null || ownerId == null || auth.currentUser?.id != ownerId) {
+      return 'Your session expired. Please log in again.';
+    }
+    if (!auth.hasCampusAccess) {
+      return 'Sign in with a verified university account or an approved staff account to post reports.';
+    }
+    final error = await context.read<ItemProvider>().reportItem(
+      ownerId: ownerId,
+      type: report.type,
+      title: report.title,
+      description: report.description,
+      category: report.category,
+      location: report.location,
+      specificLocation: report.specificLocation,
+      custodyLocation: report.custodyLocation,
+      verificationQuestion: report.verificationQuestion,
+      date: report.date,
+      imageFile: switch (report.photoBytes) {
         final bytes? => XFile.fromData(bytes),
         null => null,
       },
-      secureDetails: _needsSecurity ? _verification.toMap() : null,
+      secureDetails: privateDetails,
     );
-
-    if (error == null) await _draft?.clearAfterSubmission(type);
-    if (!mounted) return;
-
-    if (error != null) {
-      setState(() => _errorMessage = error);
-    } else {
-      // Show success and pop back
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _type == 'lost'
-                ? 'Lost item report submitted!'
-                : 'Found item report submitted!',
-          ),
-          backgroundColor: Colors.green.shade800,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
-      Navigator.of(context).pop();
-    }
+    if (error == null) await _draft?.clearAfterSubmission(report.type);
+    return error;
   }
 
   // ─── Build ────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    final reportState = context.watch<ItemProvider>();
-    final isLoading = reportState.isLoading;
-
     if (_choosingType) {
       return Scaffold(
         backgroundColor: const Color(0xFFF6F4F0),
@@ -321,69 +323,65 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       appBar: _buildAppBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: AbsorbPointer(
-          absorbing: isLoading,
-          child: Form(
-            key: _formKey,
-            onChanged: _scheduleDraft,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ReportFormHeading(
-                  isLost: _type == 'lost',
-                  draftMessage: _draftMessage,
-                  onChangeType: () => setState(() => _choosingType = true),
-                ),
-                ReportItemFields(
-                  titleController: _titleController,
-                  descriptionController: _descriptionController,
-                  category: _category,
-                  onCategoryChanged: (value) =>
-                      setState(() => _category = value),
-                ),
-                const SizedBox(height: 16),
-                ReportLocationFields(
-                  location: _campusLocation,
-                  custodyLocation: _custodyLocation,
-                  isFound: _type == 'found',
-                  specificLocationController: _specificLocationController,
-                  verificationQuestionController:
-                      _verificationQuestionController,
-                  onLocationChanged: (value) =>
-                      setState(() => _campusLocation = value),
-                  onCustodyChanged: (value) =>
-                      setState(() => _custodyLocation = value),
-                ),
-                const SizedBox(height: 16),
-                ReportDateField(
-                  date: _date,
-                  isLost: _type == 'lost',
-                  onPick: _pickDate,
-                ),
-                const SizedBox(height: 16),
+        child: Form(
+          key: _formKey,
+          onChanged: _scheduleDraft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ReportFormHeading(
+                isLost: _type == 'lost',
+                draftMessage: _draftMessage,
+                onChangeType: () => setState(() => _choosingType = true),
+              ),
+              ReportItemFields(
+                titleController: _titleController,
+                descriptionController: _descriptionController,
+                category: _category,
+                onCategoryChanged: (value) => setState(() => _category = value),
+              ),
+              const SizedBox(height: 16),
+              ReportLocationFields(
+                location: _campusLocation,
+                custodyLocation: _custodyLocation,
+                isFound: _type == 'found',
+                specificLocationController: _specificLocationController,
+                verificationQuestionController: _verificationQuestionController,
+                onLocationChanged: (value) =>
+                    setState(() => _campusLocation = value),
+                onCustodyChanged: (value) =>
+                    setState(() => _custodyLocation = value),
+              ),
+              const SizedBox(height: 16),
+              ReportDateField(
+                date: _date,
+                isLost: _type == 'lost',
+                onPick: _pickDate,
+              ),
+              const SizedBox(height: 16),
 
-                // ── Photo Upload Section ────────────────────────────────
-                const ReportSectionHeading('03', 'Help it stand out'),
-                ReportPhotoField(
-                  previewBytes: _selectedImageBytes,
-                  onChanged: _changePhoto,
+              // ── Photo Upload Section ────────────────────────────────
+              const ReportSectionHeading('03', 'Help it stand out'),
+              ReportPhotoField(
+                previewBytes: _selectedImageBytes,
+                onChanged: _changePhoto,
+              ),
+              const SizedBox(height: 16),
+              if (_needsSecurity)
+                CampusEntrance(
+                  child: PrivateVerificationFields(input: _verification),
                 ),
-                const SizedBox(height: 16),
-                if (_needsSecurity)
-                  CampusEntrance(
-                    child: PrivateVerificationFields(input: _verification),
-                  ),
 
-                ReportFormSubmit(
-                  isLost: _type == 'lost',
-                  isLoading: isLoading,
-                  uploadProgress: reportState.uploadProgress,
-                  errorMessage: _errorMessage,
-                  onSubmit: _submit,
+              FilledButton(
+                onPressed: _review,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const StadiumBorder(),
                 ),
-                const SizedBox(height: 24),
-              ],
-            ),
+                child: const Text('Review report'),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
       ),

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../widgets/form_error_banner.dart';
-
 class ReportFormHeading extends StatelessWidget {
   const ReportFormHeading({
     super.key,
@@ -53,77 +51,6 @@ class ReportFormHeading extends StatelessWidget {
         ),
         const SizedBox(height: 20),
       ],
-    );
-  }
-}
-
-class ReportFormSubmit extends StatelessWidget {
-  const ReportFormSubmit({
-    super.key,
-    required this.isLost,
-    required this.isLoading,
-    required this.uploadProgress,
-    required this.errorMessage,
-    required this.onSubmit,
-  });
-
-  final bool isLost;
-  final bool isLoading;
-  final double? uploadProgress;
-  final String? errorMessage;
-  final VoidCallback onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // ── Error Banner ────────────────────────────────────────
-        if (errorMessage != null) ...[
-          FormErrorBanner(message: errorMessage!),
-          const SizedBox(height: 12),
-        ],
-
-        // ── Submit Button ───────────────────────────────────────
-        const SizedBox(height: 8),
-        if (isLoading) ...[
-          LinearProgressIndicator(value: uploadProgress),
-          const SizedBox(height: 8),
-          Text(
-            uploadProgress == null
-                ? 'Saving your report…'
-                : 'Uploading photo: ${(uploadProgress! * 100).round()}%',
-          ),
-          const SizedBox(height: 12),
-        ],
-        _buildSubmitButton(context),
-      ],
-    );
-  }
-
-  Widget _buildSubmitButton(BuildContext context) {
-    return FilledButton(
-      onPressed: isLoading ? null : onSubmit,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
-        shape: const StadiumBorder(),
-        elevation: 3,
-        shadowColor: Theme.of(context).colorScheme.primary
-            .withValues(alpha: .28),
-      ),
-      child: isLoading
-          ? const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Colors.white,
-              ),
-            )
-          : Text(
-              isLost ? 'Submit Lost Report' : 'Submit Found Report',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
     );
   }
 }

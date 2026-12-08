@@ -9,6 +9,7 @@ class ActivityService {
   FirebaseFirestore get db => FirebaseFirestore.instance;
   Stream<List<ItemModel>> reports(String uid) =>
       ItemService().getItemsByUserStream(uid);
+  Stream<ItemModel?> reportById(String id) => ItemService().getItemStream(id);
   Stream<List<ClaimModel>> incoming(String uid) =>
       ClaimService().getClaimsByOwnerStream(uid);
   Stream<List<ClaimModel>> submitted(String uid) =>

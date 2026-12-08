@@ -22,8 +22,8 @@ class ActivityEntry {
 String claimGuidance(String status) => switch (status) {
   'reviewing' => 'The reporter is checking your ownership proof.',
   'approved' =>
-    'Your claim is approved. Arrange a campus pickup with the reporter.',
-  'ready' => 'Ready for pickup. Confirm a safe handover with the reporter.',
+    'Your claim is approved. Waiting for the reporter to mark the item ready for pickup.',
+  'ready' => 'Ready for pickup. Confirm the handover details in private chat.',
   'returned' => 'This item has been marked returned.',
   'rejected' => 'The reporter could not confirm this claim.',
   _ => 'Waiting for the reporter to review your ownership proof.',

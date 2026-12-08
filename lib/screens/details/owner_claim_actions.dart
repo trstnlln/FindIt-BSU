@@ -4,6 +4,7 @@ import '../../models/item_model.dart';
 import '../../services/claim_service.dart';
 import '../../models/claim_model.dart';
 import '../../services/item_service.dart';
+import '../../utils/handover_details.dart';
 import '../claims/item_claims_screen.dart';
 
 class OwnerClaimActions extends StatefulWidget {
@@ -69,16 +70,6 @@ class _OwnerClaimActionsState extends State<OwnerClaimActions> {
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              'Manage incoming claims for this item and mark it as returned once the exchange is complete.',
-              style: TextStyle(
-                fontSize: 12,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Claims Review Button
             StreamBuilder<List<ClaimModel>>(
               stream: _claims,
               builder: (context, snapshot) {
@@ -87,68 +78,51 @@ class _OwnerClaimActionsState extends State<OwnerClaimActions> {
                     .where((c) => c.status == 'pending')
                     .length;
 
-                return FilledButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ItemClaimsScreen(item: item, initialClaims: claims),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.inbox_rounded),
-                  label: Text(
-                    pendingCount > 0
-                        ? 'Review Claims ($pendingCount Pending)'
-                        : 'View Claims (${claims.length})',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                );
-              },
-            ),
-
-            const SizedBox(height: 10),
-
-            // Mark as Returned Action or Resolved Banner
-            if (isReturned) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.green.shade200),
-                ),
-                child: Row(
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.check_circle_rounded,
-                      color: Colors.green.shade700,
-                      size: 20,
+                    Text(
+                      item.status == 'open'
+                          ? 'Review incoming claims for this report.'
+                          : reportHandoverMessage(item, claims),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'This item has been marked as RETURNED and resolved.',
-                        style: TextStyle(
-                          color: Colors.green.shade900,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ItemClaimsScreen(
+                              item: item,
+                              initialClaims: claims,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.inbox_rounded),
+                      label: Text(
+                        pendingCount > 0
+                            ? 'Review Claims ($pendingCount Pending)'
+                            : 'View Claims (${claims.length})',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                     ),
                   ],
-                ),
-              ),
-            ] else ...[
+                );
+              },
+            ),
+
+            if (!isReturned) ...[
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () =>
                     _confirmMarkAsReturned(context, item, itemService),

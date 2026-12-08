@@ -53,48 +53,52 @@ class CampusWelcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    const supportingColor = Color(0xFFFFE2E6);
     return CampusEntrance(
       child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-        padding: const EdgeInsets.all(22),
+        margin: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           gradient: AppTheme.heroGradient,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             BoxShadow(
               color: Color(0x25810D25),
-              blurRadius: 16,
-              offset: Offset(0, 7),
+              blurRadius: 12,
+              offset: Offset(0, 4),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               'YOUR CAMPUS, CONNECTED',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.4,
-                color: const Color(0xFFFFE2E6),
+                letterSpacing: 1.1,
+                color: supportingColor,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
             Text(
               'Spartans look out for Spartans.',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: textTheme.titleLarge?.copyWith(
                 color: Colors.white,
-                letterSpacing: -.65,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
+            const SizedBox(height: 3),
+            const Text(
               'A lost item. A helping hand. A way back.',
               style: TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: const Color(0xFFFFE2E6),
+                fontSize: 12,
+                height: 1.35,
+                color: supportingColor,
               ),
             ),
           ],

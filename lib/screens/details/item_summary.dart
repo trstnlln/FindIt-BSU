@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/item_model.dart';
+import '../../utils/handover_details.dart';
 import '../../utils/helpers.dart';
 import 'item_custody_card.dart';
 import 'item_photo_card.dart';
@@ -18,12 +19,8 @@ class ItemSummary extends StatelessWidget {
     final isLost = item.type.toLowerCase() == 'lost';
     final hasPhoto = item.photoUrl?.isNotEmpty ?? false;
     final specificLocation = item.specificLocation;
-    final custody = item.custodyLocation;
+    final custody = pickupOfficeForReport(item);
     final question = item.verificationQuestion;
-    final hasCustody =
-        custody != null &&
-        custody.trim().isNotEmpty &&
-        custody != 'With Finder (Not Surrendered)';
     final details = <({IconData icon, String label, String value})>[
       (
         icon: getCategoryIcon(item.category),
@@ -51,7 +48,7 @@ class ItemSummary extends StatelessWidget {
           label: 'Floor / Room / Area',
           value: specificLocation,
         ),
-      if (hasCustody)
+      if (custody != null)
         (
           icon: Icons.shield_outlined,
           label: 'Custody / Turn-in Post',
@@ -170,7 +167,7 @@ class ItemSummary extends StatelessWidget {
           ),
         ),
 
-        if (hasCustody) ...[
+        if (custody != null && item.status == 'open' && !item.archived) ...[
           const SizedBox(height: 16),
           ItemCustodyCard(custody: custody),
         ],

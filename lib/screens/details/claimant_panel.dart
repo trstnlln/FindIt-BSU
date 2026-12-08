@@ -5,9 +5,11 @@ import '../../services/claim_service.dart';
 
 import 'package:provider/provider.dart';
 
+import '../../models/activity_entry.dart';
 import '../../models/claim_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/handover_details.dart';
 import '../../widgets/claim_journey.dart';
 import '../claims/conversation_screen.dart';
 import 'claim_form_bottom_sheet.dart';
@@ -58,7 +60,7 @@ class _ClaimantPanelState extends State<ClaimantPanel> {
             case 'approved':
               claimBadgeColor = Colors.green.shade700;
               claimIcon = Icons.check_circle_rounded;
-              statusMsg = 'Track your handover below and coordinate privately with the reporter.';
+              statusMsg = claimStatusMessage(existingClaim, item: item);
               break;
             case 'rejected':
               claimBadgeColor = colorScheme.error;
@@ -97,7 +99,7 @@ class _ClaimantPanelState extends State<ClaimantPanel> {
                       ),
                     ),
                     icon: const Icon(Icons.chat_bubble_outline),
-                    label: const Text('Message reporter'),
+                    label: Text(claimConversationLabel(existingClaim.status)),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -148,7 +150,9 @@ class _ClaimantPanelState extends State<ClaimantPanel> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    isLost
+                    item.status == 'returned'
+                        ? 'This item has been returned.'
+                        : isLost
                         ? 'This report is no longer accepting finder responses.'
                         : 'This item is marked as ${item.status.toUpperCase()} and cannot be claimed.',
                     style: TextStyle(

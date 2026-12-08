@@ -7,6 +7,7 @@ import '../../models/activity_entry.dart';
 import '../../models/claim_model.dart';
 import '../../models/item_model.dart';
 import '../../providers/activity_provider.dart';
+import '../../utils/handover_details.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/claim_journey.dart';
 import '../../widgets/campus_surfaces.dart';
@@ -247,7 +248,6 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     final returnedClaim = incoming
         .where((claim) => claim.status == 'returned')
         .firstOrNull;
-    final returnedAt = returnedClaim?.updatedAt;
     final message = activity.messageFor(item.id);
     final unreadClaim = activity.claim(message?.claimId);
     final chatClaim = unreadClaim ?? (returned ? returnedClaim : pickup);
@@ -273,18 +273,14 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             Text(item.title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
-              item.archived
+              returned
+                  ? reportHandoverMessage(item, incoming)
+                  : item.archived
                   ? 'Hidden from Explore. Your history stays linked.'
-                  : item.status == 'returned'
-                  ? (returnedAt == null
-                        ? 'This item was returned.'
-                        : 'Returned on ${formatDate(returnedAt)}.')
                   : review > 0
                   ? '$review ownership ${review == 1 ? 'claim needs' : 'claims need'} review.'
-                  : pickup?.status == 'ready'
-                  ? 'Confirm the return once the handover is complete.'
-                  : pickup != null
-                  ? 'Agree on a pickup time and campus location.'
+                  : item.status == 'claimed'
+                  ? reportHandoverMessage(item, incoming)
                   : '${item.location} • ${formatDate(item.date)}',
             ),
             const SizedBox(height: 12),
@@ -351,11 +347,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
           else
             ClaimJourney(status: claim.status),
           const SizedBox(height: 12),
-          Text(
-            claim.status == 'returned' && claim.updatedAt != null
-                ? 'Returned on ${formatDate(claim.updatedAt!)}.'
-                : claimGuidance(claim.status),
-          ),
+          Text(claimStatusMessage(claim)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,

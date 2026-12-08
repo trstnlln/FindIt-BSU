@@ -4,7 +4,7 @@ import '../../models/claim_model.dart';
 import '../../models/item_model.dart';
 import '../../services/claim_service.dart';
 import '../../services/item_service.dart';
-import '../../utils/helpers.dart';
+import '../../utils/handover_details.dart';
 import '../../widgets/campus_motion.dart';
 import '../../widgets/campus_page.dart';
 import '../../widgets/empty_state_view.dart';
@@ -201,7 +201,7 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
                           true)
                         currentItem.specificLocation!,
                     ].join(' • ');
-                    final custody = currentItem.custodyLocation;
+                    final office = pickupOfficeForReport(currentItem);
                     return CustomScrollView(
                       slivers: [
                         SliverPadding(
@@ -214,11 +214,10 @@ class _ItemClaimsScreenState extends State<ItemClaimsScreen> {
                                 message: [
                                   location,
                                   currentItem.status.toUpperCase(),
-                                  if (custody != null &&
-                                      custody.trim().isNotEmpty &&
-                                      custody !=
-                                          'With Finder (Not Surrendered)')
-                                    'Custody: ${custodyLocationLabel(custody)}',
+                                  if (currentItem.status != 'open')
+                                    reportHandoverMessage(currentItem, allClaims)
+                                  else if (office != null)
+                                    'Custody: $office',
                                 ].join('\n'),
                               ),
                             ),
