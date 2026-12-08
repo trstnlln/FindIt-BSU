@@ -1,0 +1,97 @@
+name: Publish Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      build_number: ${{ steps.package.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+          key: flutter-c197ca5199-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+      - name: Install the tested Flutter revision
+        shell: bash
+        run: |
+          if [ ! -d "$RUNNER_TEMP/flutter/.git" ]; then
+            git clone --filter=blob:none --no-checkout https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+            git -C "$RUNNER_TEMP/flutter" checkout c197ca5199e9ee5661e865596c9c07294dfab51c
+          fi
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release --no-pub
+      - name: Verify and package the APK
+        id: package
+        shell: bash
+        run: |
+          apk=FindIt-BSU.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$apksigner" verify --verbose --print-certs "$apk"
+          aapt="$(dirname "$apksigner")/aapt"
+          "$aapt" dump badging "$apk" > apk-info.txt
+          grep '^package:' apk-info.txt
+          if grep -q '^application-debuggable' apk-info.txt; then
+            echo 'Expected a non-debuggable APK.' >&2
+            exit 1
+          fi
+          version=$(sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" apk-info.txt)
+          build_number=$(sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p" apk-info.txt)
+          test -n "$version" && test -n "$build_number"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: FindIt-BSU.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release-apk
+      - name: Attach APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_VERSION: ${{ needs.build.outputs.version }}
+          APK_BUILD_NUMBER: ${{ needs.build.outputs.build_number }}
+        shell: bash
+        run: |
+          tag="android-v${APK_VERSION}+${APK_BUILD_NUMBER}-${GITHUB_SHA:0:7}"
+          digest=$(sha256sum FindIt-BSU.apk | cut -d ' ' -f 1)
+          cat > release-notes.md <<EOF
+          Download **FindIt-BSU.apk** under Assets and open it on Android to install the app.
+
+          This sideload build uses the project's current Android debug signing configuration. If an installed copy uses a different signature, Android will reject an in-place update. University Google sign-in requires registering this APK's signing fingerprints in Firebase.
+
+          SHA-256: \`$digest\`
+          EOF
+          gh release create "$tag" FindIt-BSU.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "FindIt BSU Android $APK_VERSION" \
+            --notes-file release-notes.md --prerelease
