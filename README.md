@@ -4,6 +4,18 @@ A Flutter lost-and-found app for the Batangas State University Alangilan campus.
 
 [Open FindIt BSU](https://finditbsu.web.app/)
 
+## Install on Android
+
+**[Download FindIt BSU APK](https://github.com/trstnlln/FindIt-BSU/releases/download/android-v1.0.0%2B1-3e69ff8/FindIt-BSU.apk)**
+
+Open the downloaded APK on an Android 7.0 or newer device. If prompted, allow
+your browser or file manager to install apps from that source, then tap **Install**.
+
+This sideload build uses debug signing. Native Google sign-in requires the
+APK's signing fingerprints to be registered in Firebase. See the
+[GitHub release](https://github.com/trstnlln/FindIt-BSU/releases/tag/android-v1.0.0%2B1-3e69ff8)
+for the file checksum and signing notes.
+
 ## Using the app
 
 - Explore shows open reports by default. Use the Status filter for claimed or
